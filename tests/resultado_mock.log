@@ -1,0 +1,74 @@
+[Arion v8.0.0] Interfaz lista; AR abre el panel, CINE muestra control flotante
+[Arion v8.0.0] GUI montada en: PlayerGui (mock)
+OK	inicio compacto
+OK	panel 320
+OK	panel 640
+OK	panel 280
+OK	toque AR
+OK	mochila independiente
+[Arion v8.0.0] Deshecho
+[Arion v8.0.0] Camara activa
+OK	Cámara Pro
+[Arion v8.0.0] Reset completo. UNDO restaura la sesion anterior
+OK	doble RESET
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	undo reset
+[Arion v8.0.0] Deshecho
+OK	undo pro
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Rehecho
+[Arion v8.0.0] Rehecho
+OK	redo doble
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	dron y rama nueva
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	undo dron
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Rehecho
+OK	redo dron
+OK	slider táctil agrupado
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	restaurar velocidad
+OK	brillo
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	restaurar brillo
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Rehecho
+OK	apagar brillo
+OK	guardar perfil
+[Arion v8.0.0] Toca Eliminar otra vez para confirmar
+OK	confirmación
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Deshecho
+OK	deshacer borrado
+OK	plano 1
+OK	plano 2
+OK	plano 3
+OK	plano 4
+OK	obstáculo
+[Arion v8.0.0] Objetivo perdido
+OK	salida de objetivo
+OK	ruta
+OK	pausa
+OK	pérdida de foco
+OK	cambio de cámara
+[Arion v8.0.0] Personaje reemplazado: camara liberada
+OK	respawn libera cámara
+OK	nuevo sujeto
+[Arion v8.0.0] Camara activa
+[Arion v8.0.0] Interfaz lista; AR abre el panel, CINE muestra control flotante
+[Arion v8.0.0] GUI montada en: PlayerGui (mock)
+OK	recargar perfil desde almacenamiento simulado
+OK	reejecución limpia
+[Arion v8.0.0] Camara activa
+OK	aplicar personalizado
+OK	cierre sin eventos activos
+[Arion v8.0.0] Interfaz lista; AR abre el panel, CINE muestra control flotante
+[Arion v8.0.0] GUI montada en: PlayerGui (mock)
+OK	archivo inválido protegido
+39	comprobaciones correctas
