@@ -1,4 +1,4 @@
-# Arion Freecam v8.3.0
+# Arion Freecam v8.4.0
 
 Cámara local para Roblox en móvil y PC. Rama de evaluación `arion-v8`. La captura de video corresponde al grabador del dispositivo.
 
@@ -34,9 +34,9 @@ Hasta 32 perfiles de 32 bytes de nombre. Se guarda configuración, sin objetivos
 
 En SHADING activa **Personaje** para los modelos con Humanoid y **Bloques** para las otras piezas del mapa, incluido el suelo construido con piezas. Cada grupo tiene su propio selector de Vidrio, Aceite o Caramelo y ajuste de intensidad. Los contadores muestran las piezas procesadas hasta ese momento.
 
-Arion sustituye el material en el cliente y guarda el material, variante, color y reflectancia originales de cada pieza. Vidrio y Caramelo usan Glass. Aceite usa SmoothPlastic con reflectancia alta y tinte frío. Se conservan la transparencia y las propiedades físicas originales durante el efecto. La intensidad ajusta el brillo y tinte. Con intensidad cero se restaura el material original.
+Arion sustituye el material en el cliente y guarda el material, variante, color y reflectancia originales de cada pieza. Vidrio y Caramelo usan Glass; Aceite usa SmoothPlastic con reflectancia alta. El color original se conserva sin tintes. También conserva transparencia y propiedades físicas. Con intensidad cero se restaura el material original.
 
-El trabajo se reparte por fotogramas hasta cubrir cada pieza cargada en el cliente. El efecto también recibe las piezas que llegan después. Terrain nativo queda fuera, y las texturas de mallas pueden seguir dominando el aspecto. El brillo depende de la calidad gráfica, la iluminación y los materiales que use el juego.
+La activación completa ocurre en una pasada síncrona. En mapas muy grandes, recorrer y cambiar todas las piezas puede causar una pausa breve del cliente. Las piezas que aparecen después se procesan de inmediato. Terrain nativo queda fuera, y las texturas de mallas pueden seguir dominando el aspecto. El brillo depende de la calidad gráfica, la iluminación y los materiales que use el juego.
 
 ## Verificación
 

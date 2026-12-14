@@ -1,4 +1,4 @@
--- ARION FREECAM v8.3.0 | Cámara Pro · Dron urbano
+-- ARION FREECAM v8.4.0 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v8.3.0] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v8.4.0] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v8.3.0] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v8.4.0] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v8.3.0] "..tostring(err)) end
+        if not ok then warn("[Arion v8.4.0] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -171,7 +171,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v8.3.0] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v8.4.0] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -246,7 +246,7 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   8.3",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   8.4",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -311,7 +311,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v8.3.0] "..tostring(msg))
+    print("[Arion v8.4.0] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
@@ -864,12 +864,12 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v8.3.0] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v8.4.0] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(function()
         Run:BindToRenderStep(Camera.render,Enum.RenderPriority.Camera.Value+1,function(dt)
             local good,errorMessage=pcall(updateCamera,dt)
             if not good then
-                warn("[Arion v8.3.0] Motor de camara: "..tostring(errorMessage))
+                warn("[Arion v8.4.0] Motor de camara: "..tostring(errorMessage))
                 Camera.stop()
                 notice("Camara detenida: error de motor")
             end
@@ -1371,7 +1371,7 @@ function V.restoreMaterial(part)
     local original=V.changed[part]
     if not original then return end
     V.changed[part]=nil
-    if original.group then V.shadeCounts[original.group]=V.shadeCounts[original.group]-1 end
+    if original.group then V.shadeCounts[original.group]=math.max(0,V.shadeCounts[original.group]-1) end
     for key,value in pairs(original.visual) do
         pcall(function() part[key]=value end)
     end
@@ -1401,6 +1401,7 @@ function V.materialGroup(part)
 end
 
 function V.applyMaterial(part)
+    if not part or not part:IsA("BasePart") or part:IsA("Terrain") then return end
     local group=V.materialGroup(part)
     local s=V.settings
     local power=s[group.."Power"]
@@ -1419,14 +1420,13 @@ function V.applyMaterial(part)
         V.changed[part]=original
     end
     local style=V.finishes[s[group.."Finish"]]
-    -- Fijar las propiedades físicas antes de sustituir el material visual.
     if not original.physics then part.CustomPhysicalProperties=original.physicalBaseline end
     part.Material=style.material
     part.MaterialVariant=""
     part.Reflectance=math.max(original.visual.Reflectance,style.reflection*power)
-    part.Color=original.visual.Color:Lerp(style.tone,style.tint*power)
+    -- Se conserva el color original: sin tinte ni pérdida de saturación.
     if original.group~=group then
-        if original.group then V.shadeCounts[original.group]=V.shadeCounts[original.group]-1 end
+        if original.group then V.shadeCounts[original.group]=math.max(0,V.shadeCounts[original.group]-1) end
         original.group=group
         V.shadeCounts[group]=V.shadeCounts[group]+1
     end
@@ -1445,50 +1445,59 @@ function V.drawMaterialCounts()
 end
 
 function V.queueMaterial(part)
-    if not part:IsA("BasePart") or part:IsA("Terrain") or V.shadePending[part] then return end
-    V.shadeLast=V.shadeLast+1
-    V.shadeQueue[V.shadeLast]=part
-    V.shadePending[part]=true
-    if V.timer then return end
-    V.timer=Run.Heartbeat:Connect(function()
-        -- El presupuesto limita cada fotograma. La cola se procesa completa.
-        local deadline=os.clock()+.002
-        local processed=0
-        while V.shadeFirst<=V.shadeLast and processed<100 and os.clock()<deadline do
-            local item=V.shadeQueue[V.shadeFirst]
-            V.shadeQueue[V.shadeFirst]=nil
-            V.shadeFirst=V.shadeFirst+1
-            V.shadePending[item]=nil
-            processed=processed+1
-            if not pcall(V.applyMaterial,item) then
-                V.restoreMaterial(item)
-            end
-        end
-        V.drawMaterialCounts()
-        if V.shadeFirst>V.shadeLast then V.stopMaterialQueue() end
-    end)
+    -- Compatibilidad con llamadas anteriores: aplicar inmediatamente.
+    if not part or not part:IsA("BasePart") or part:IsA("Terrain") then return end
+    V.shadePending[part]=nil
+    local ok=pcall(V.applyMaterial,part)
+    if not ok then V.restoreMaterial(part) end
 end
 
 function V.sync()
     V.stopMaterialQueue()
-    for part in pairs(V.changed) do V.queueMaterial(part) end
     local s=V.settings
-    if (s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0) then
-        for _,part in ipairs(workspace:GetDescendants()) do V.queueMaterial(part) end
+    local enabledPeople=s.people and s.peoplePower>0
+    local enabledBlocks=s.blocks and s.blocksPower>0
+    if not enabledPeople and not enabledBlocks then
+        for part in pairs(V.changed) do V.restoreMaterial(part) end
+        V.drawMaterialCounts()
+        return
     end
+
+    -- Prepara la lista completa y cambia sus propiedades sin ceder el fotograma.
+    local people,blocks={},{}
+    for _,part in ipairs(workspace:GetDescendants()) do
+        if part:IsA("BasePart") and not part:IsA("Terrain") then
+            local group=V.materialGroup(part)
+            if group=="people" and enabledPeople then
+                people[#people+1]=part
+            elseif group=="blocks" and enabledBlocks then
+                blocks[#blocks+1]=part
+            end
+        end
+    end
+    for part in pairs(V.changed) do
+        local group=V.materialGroup(part)
+        local active=(group=="people" and enabledPeople) or (group=="blocks" and enabledBlocks)
+        if not active or not part:IsDescendantOf(workspace) then V.restoreMaterial(part) end
+    end
+    for _,list in ipairs({people,blocks}) do
+        for _,part in ipairs(list) do
+            if not pcall(V.applyMaterial,part) then V.restoreMaterial(part) end
+        end
+    end
+    V.drawMaterialCounts()
 end
 
 add(workspace.DescendantAdded,function(part)
-    if V.settings.people or V.settings.blocks then
-        if part:IsA("Humanoid") and part.Parent then
-            for _,child in ipairs(part.Parent:GetDescendants()) do V.queueMaterial(child) end
-        else
-            V.queueMaterial(part)
-        end
+    if part:IsA("Humanoid") and part.Parent then
+        -- Reclasifica las piezas cuando el modelo de personaje ya tiene Humanoid.
+        for _,child in ipairs(part.Parent:GetDescendants()) do V.queueMaterial(child) end
+    elseif part:IsA("BasePart") then
+        V.queueMaterial(part)
     end
 end)
 add(workspace.DescendantRemoving,function(part)
-    if V.changed[part] or V.shadePending[part] then V.queueMaterial(part) end
+    if V.changed[part] then V.restoreMaterial(part) end
 end)
 do
 local defaults={people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
@@ -2143,4 +2152,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v8.3.0] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v8.4.0] GUI montada en: "..tostring(gui.Parent))
