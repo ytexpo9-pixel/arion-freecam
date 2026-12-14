@@ -1,4 +1,8 @@
-# Arion Freecam v8.2.0
+# Arion Freecam v8.3.0
+
+Pendiente de ejecución en Delta. El registro de pruebas anterior es histórico.
+
+## Histórico de v8.2.0
 
 Versión sin pruebas de ejecución. Pendiente en Delta y en simulación. Revisar los tres acabados en móvil y PC con intensidad 0%, 50% y 100%, el contador de capas, la restauración del aspecto al cerrar, la carga de perfiles v8.1, la orientación de pantalla y el coste del seguimiento de capas. El registro de tests es histórico.
 

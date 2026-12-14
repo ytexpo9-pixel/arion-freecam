@@ -1,4 +1,4 @@
-# Arion Freecam v8.2.0
+# Arion Freecam v8.3.0
 
 Cámara local para Roblox en móvil y PC. Rama de evaluación `arion-v8`. La captura de video corresponde al grabador del dispositivo.
 
@@ -20,7 +20,7 @@ En Delta ejecuta el contenido de [Arion_Loader.lua](Arion_Loader.lua). Descarga 
 | CINE | Activa el mando de desplazamiento y zoom. Guarda tres marcas de posición y orientación. Activa tercios, centro o márgenes, o nivela la vista libre. |
 | DRON | Elige Dron urbano en PRO. Pulsa Tocar vehículo y toca una pieza del vehículo. El selector busca un asiento o raíz física. Si falla, usa Elegir pieza manualmente. Abre AR para cancelar. Cambia de plano y encuadre con pulsaciones sucesivas. Soltar devuelve el control. |
 | LUZ | Ajusta exposición y oscuridad o restaura la luz. |
-| SHADING | Elige acabado, intensidad, grupos y ahorro móvil. |
+| SHADING | Activa Personaje o Bloques y elige un acabado e intensidad para cada grupo. |
 | LOCK | Selecciona jugador, parte del cuerpo y seguimiento. Suelta el dron antes de usarlo. |
 | GUI | Alterna la barra rápida, opacidades, FOV flotante y modos de interfaz. Alterna Todas las interfaces para elegir una ScreenGui del juego y usa Ocultar interfaces. Inventario controla la mochila estándar de Roblox. |
 
@@ -32,9 +32,11 @@ En DRON ajusta radio, altura, velocidad angular y respuesta. El seguimiento excl
 
 Hasta 32 perfiles de 32 bytes de nombre. Se guarda configuración, sin objetivos, posiciones de cámara, rutas, marcas ni referencias de servidor. Con readfile, isfile y writefile compatibles se utiliza Arion_profiles_v8.json (esquema 1). Si falla la carga, el archivo queda intacto y los cambios permanecen en la sesión. Los inventarios propios del juego pueden compartir interfaz con otros controles. El juego puede volver a activar su HUD.
 
-En SHADING toca Vidrio, Aceite o Caramelo para activar el acabado. El primer botón apaga el efecto. Elige intensidad y grupos. El contador indica piezas tratadas y capas de vidrio locales. Prioriza personajes, con suelo plano y bloques opcionales. Si marca cero piezas, acerca la cámara y revisa los grupos. En ahorro móvil se procesan hasta 100 piezas con 40 capas en 42 studs cada 0,9 s. En normal son 400 piezas con 120 capas en 100 studs cada 0,4 s.
+En SHADING activa **Personaje** para los modelos con Humanoid y **Bloques** para las otras piezas del mapa, incluido el suelo construido con piezas. Cada grupo tiene su propio selector de Vidrio, Aceite o Caramelo y ajuste de intensidad. Los contadores muestran las piezas procesadas hasta ese momento.
 
-Vidrio alcanza 0,99 de reflectancia y 56% de cobertura en piezas opacas. Aceite usa SmoothPlastic con una mezcla de turquesa y violeta según la orientación. Caramelo conserva el brillo cálido. El ajuste inicial es 100%. Se priorizan los personajes más próximos a la cámara. Las capas de Vidrio y Caramelo usan Glass semitransparente en piezas y mallas compatibles, sin colisión ni contacto. En otras superficies se intenta aplicar reflectancia y tinte. Se excluyen Terrain nativo, neón y piezas invisibles. El efecto depende del material, iluminación y calidad gráfica. Las capas pueden verse distintas en ropa deformable y algunos accesorios. No hay trazado de rayos.
+Arion sustituye el material en el cliente y guarda el material, variante, color y reflectancia originales de cada pieza. Vidrio y Caramelo usan Glass. Aceite usa SmoothPlastic con reflectancia alta y tinte frío. Se conservan la transparencia y las propiedades físicas originales durante el efecto. La intensidad ajusta el brillo y tinte. Con intensidad cero se restaura el material original.
+
+El trabajo se reparte por fotogramas hasta cubrir cada pieza cargada en el cliente. El efecto también recibe las piezas que llegan después. Terrain nativo queda fuera, y las texturas de mallas pueden seguir dominando el aspecto. El brillo depende de la calidad gráfica, la iluminación y los materiales que use el juego.
 
 ## Verificación
 

@@ -1,4 +1,4 @@
--- ARION FREECAM v8.2.0 | Cámara Pro · Dron urbano
+-- ARION FREECAM v8.3.0 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v8.2.0] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v8.3.0] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v8.2.0] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v8.3.0] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v8.2.0] "..tostring(err)) end
+        if not ok then warn("[Arion v8.3.0] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -171,7 +171,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v8.2.0] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v8.3.0] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -246,7 +246,7 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   8.2",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   8.3",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -311,7 +311,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v8.2.0] "..tostring(msg))
+    print("[Arion v8.3.0] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
@@ -864,12 +864,12 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v8.2.0] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v8.3.0] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(function()
         Run:BindToRenderStep(Camera.render,Enum.RenderPriority.Camera.Value+1,function(dt)
             local good,errorMessage=pcall(updateCamera,dt)
             if not good then
-                warn("[Arion v8.2.0] Motor de camara: "..tostring(errorMessage))
+                warn("[Arion v8.3.0] Motor de camara: "..tostring(errorMessage))
                 Camera.stop()
                 notice("Camara detenida: error de motor")
             end
@@ -1148,7 +1148,7 @@ end
 local function clearSliders()
     for _,item in ipairs(sliders) do
         item.set(item.initial,false)
-        item.shell.Visible=item==V.power
+        item.shell.Visible=false
     end
 end
 local function clone(t)
@@ -1198,6 +1198,9 @@ function V.finish()
     local a=V.before
     V.before=nil
     if not a then return end
+    if a.settings.peoplePower~=V.settings.peoplePower or a.settings.blocksPower~=V.settings.blocksPower then
+        V.sync()
+    end
     local b=V.capture()
     local function differs(x,y)
         for k,v in pairs(x) do if y[k]~=v then return true end end
@@ -1352,207 +1355,144 @@ function V.restore(shot)
 end
 
 -- Brillo local sobre piezas compatibles. Nunca cambiar materiales físicos.
-function V.removeFinish(part,old)
-    V.surfaces[part]=nil
-    if old.shell then old.shell:Destroy() end
-    pcall(function() part.Reflectance=old[1];part.Color=old[2] end)
-end
-function V.clear()
-    for part,old in pairs(V.changed) do V.removeFinish(part,old) end
-    V.changed={}
-    V.layers=0
-    if V.follow then V.follow:Disconnect();V.follow=nil end
-    if V.coats then V.coats:Destroy();V.coats=nil end
-end
--- Capa cosmética local, anclada y excluida de consultas, contactos y sombras.
-function V.layer(p)
-    local shell
-    if p:IsA("MeshPart") then
-        if not p.Archivable or p:FindFirstChildWhichIsA("Bone",true) then return end
-        shell=p:Clone()
-        if not shell then return end
-        shell:ClearAllChildren()
-        shell.TextureID=""
-    elseif p:IsA("Part") then
-        shell=Instance.new("Part")
-        shell.Shape=p.Shape
-        local mesh=p:FindFirstChildOfClass("SpecialMesh")
-        if mesh then
-            local copyMesh=mesh:Clone()
-            if not copyMesh then shell:Destroy();return end
-            copyMesh:ClearAllChildren()
-            copyMesh.TextureId=""
-            copyMesh.Parent=shell
-        end
-    else return end
-    shell.Name="ArionGlaze"
-    shell.Anchored=true
-    shell.CanCollide=false
-    shell.CanTouch=false
-    shell.CanQuery=false
-    shell.CastShadow=false
-    shell.MaterialVariant=""
-    shell.Material=Enum.Material.Glass
-    shell.CFrame=p.CFrame
-    shell.Size=p.Size*1.004
-    return shell
-end
--- Coeficientes de respuesta independientes de las instancias de la escena.
+-- Una copia por pieza modificada. Nunca crear recubrimientos ni cambiar Transparency.
 V.finishes={
-    glass={tone=rgb(195,229,255),reflection=.99,coverage=.56,tint=.06},
-    oil={tone=rgb(84,218,234),edge=rgb(173,119,255),reflection=.94,coverage=.51,tint=.09},
-    candy={tone=rgb(255,169,78),reflection=.85,coverage=.52,tint=.22}
+    {name="Vidrio",material=Enum.Material.Glass,tone=rgb(195,229,255),reflection=.99,tint=.08},
+    {name="Aceite",material=Enum.Material.SmoothPlastic,tone=rgb(109,171,219),reflection=.94,tint=.19},
+    {name="Caramelo",material=Enum.Material.Glass,tone=rgb(255,169,78),reflection=.85,tint=.28}
 }
-function V.finishParams(s)
-    local style=V.finishes[s.oil and "oil" or s.candy and "candy" or "glass"]
-    local power=1-(1-math.clamp(s.strength,0,1))^1.45
-    return style,power*style.reflection,power*style.coverage,power*style.tint
+V.shadeQueue={}
+V.shadePending={}
+V.shadeFirst=1
+V.shadeLast=0
+V.shadeCounts={people=0,blocks=0}
+
+function V.restoreMaterial(part)
+    local original=V.changed[part]
+    if not original then return end
+    V.changed[part]=nil
+    if original.group then V.shadeCounts[original.group]=V.shadeCounts[original.group]-1 end
+    for key,value in pairs(original.visual) do
+        pcall(function() part[key]=value end)
+    end
+    pcall(function() part.CustomPhysicalProperties=original.physics end)
 end
-function V.prepareLayers()
-    if V.coats then return end
-    V.coats=make("Folder",workspace,{Name="ArionLocalGlass"})
-    local elapsed=0
-    V.follow=Run.RenderStepped:Connect(function(dt)
-        elapsed=elapsed+dt
-        local cam=workspace.CurrentCamera
-        local oil=V.settings.oil and cam and elapsed>=(V.settings.eco and .12 or .06)
-        if oil then elapsed=0 end
-        for p,shell in pairs(V.surfaces) do
-            if p.Parent and shell.Parent then
-                if not p.Anchored then shell.CFrame=p.CFrame end
-                if oil then
-                    local delta=cam.CFrame.Position-p.Position
-                    local view=delta*(1/math.max(.01,delta.Magnitude))
-                    local f=p.CFrame
-                    local facing=math.abs(f.LookVector:Dot(view))
-                    local blend=math.clamp(.7*(1-facing)+.3*math.abs(f.RightVector:Dot(view)),0,1)
-                    local style=V.finishes.oil
-                    shell.Color=style.tone:Lerp(style.edge,blend)
-                end
-            elseif shell.Parent then shell.Parent=nil end
+
+function V.stopMaterialQueue()
+    if V.timer then V.timer:Disconnect();V.timer=nil end
+    V.shadeQueue={};V.shadePending={}
+    V.shadeFirst=1;V.shadeLast=0
+end
+
+function V.clear()
+    V.stopMaterialQueue()
+    for part in pairs(V.changed) do V.restoreMaterial(part) end
+end
+
+function V.materialGroup(part)
+    local ancestor=part.Parent
+    while ancestor and ancestor~=workspace do
+        if ancestor:IsA("Model") and ancestor:FindFirstChildOfClass("Humanoid") then
+            return "people"
         end
+        ancestor=ancestor.Parent
+    end
+    return "blocks"
+end
+
+function V.applyMaterial(part)
+    local group=V.materialGroup(part)
+    local s=V.settings
+    local power=s[group.."Power"]
+    if not part:IsDescendantOf(workspace) or not s[group] or power<=0 then
+        V.restoreMaterial(part)
+        return
+    end
+    local original=V.changed[part]
+    if not original then
+        original={
+            visual={Material=part.Material,MaterialVariant=part.MaterialVariant,
+                Reflectance=part.Reflectance,Color=part.Color},
+            physics=part.CustomPhysicalProperties,
+            physicalBaseline=part.CurrentPhysicalProperties
+        }
+        V.changed[part]=original
+    end
+    local style=V.finishes[s[group.."Finish"]]
+    -- Fijar las propiedades físicas antes de sustituir el material visual.
+    if not original.physics then part.CustomPhysicalProperties=original.physicalBaseline end
+    part.Material=style.material
+    part.MaterialVariant=""
+    part.Reflectance=math.max(original.visual.Reflectance,style.reflection*power)
+    part.Color=original.visual.Color:Lerp(style.tone,style.tint*power)
+    if original.group~=group then
+        if original.group then V.shadeCounts[original.group]=V.shadeCounts[original.group]-1 end
+        original.group=group
+        V.shadeCounts[group]=V.shadeCounts[group]+1
+    end
+end
+
+function V.drawMaterialCounts()
+    for _,group in ipairs({"people","blocks"}) do
+        local button=V.buttons[group]
+        if button then
+            local name=group=="people" and "Personaje" or "Bloques"
+            local state=V.settings[group] and ("ON · "..V.shadeCounts[group].." piezas") or "OFF"
+            button.Text=name.." · "..state
+            button.BackgroundColor3=V.settings[group] and C.on or C.button
+        end
+    end
+end
+
+function V.queueMaterial(part)
+    if not part:IsA("BasePart") or part:IsA("Terrain") or V.shadePending[part] then return end
+    V.shadeLast=V.shadeLast+1
+    V.shadeQueue[V.shadeLast]=part
+    V.shadePending[part]=true
+    if V.timer then return end
+    V.timer=Run.Heartbeat:Connect(function()
+        -- El presupuesto limita cada fotograma. La cola se procesa completa.
+        local deadline=os.clock()+.002
+        local processed=0
+        while V.shadeFirst<=V.shadeLast and processed<100 and os.clock()<deadline do
+            local item=V.shadeQueue[V.shadeFirst]
+            V.shadeQueue[V.shadeFirst]=nil
+            V.shadeFirst=V.shadeFirst+1
+            V.shadePending[item]=nil
+            processed=processed+1
+            if not pcall(V.applyMaterial,item) then
+                V.restoreMaterial(item)
+            end
+        end
+        V.drawMaterialCounts()
+        if V.shadeFirst>V.shadeLast then V.stopMaterialQueue() end
     end)
 end
-V.surfaces={}
-function V.shade()
-    local s=V.settings
-    if not s.gloss or s.strength==0 or not workspace.CurrentCamera then V.clear();V.count=0;return end
-    local radius=s.eco and 42 or 100
-    local center=workspace.CurrentCamera.CFrame.Position
-    local keep,chars={},{}
-    local count=0
-    local cap=s.eco and 100 or 400
-    local style,factor,coverage,tint=V.finishParams(s)
-    local function apply(p)
-        if count>=cap or not p:IsA("BasePart") or p:IsA("Terrain") or p.Transparency>=1 then return end
-        if (V.coats and p.Parent==V.coats) or p.Material==Enum.Material.Neon or keep[p] then return end
-        local old=V.changed[p] or {p.Reflectance,p.Color}
-        V.changed[p]=old
-        keep[p]=true
-        count=count+1
-        local shine=old[1]+(1-old[1])*factor
-        if math.abs(p.Reflectance-shine)>.001 then p.Reflectance=shine end
-        local color=old[2]:Lerp(style.tone,tint)
-        if p.Color~=color then p.Color=color end
-        if V.layers<(s.eco and 40 or 120) then
-            if not old.tried then
-                old.tried=true
-                local ok,result=pcall(V.layer,p)
-                if ok then old.shell=result end
-            end
-            if old.shell then
-                V.prepareLayers()
-                local layer=old.shell
-                if old.style~=style then
-                    layer.Color=style.tone
-                    layer.Material=s.oil and Enum.Material.SmoothPlastic or Enum.Material.Glass
-                    old.style=style
-                end
-                if old.factor~=factor or old.alpha~=p.Transparency then
-                    layer.Reflectance=factor
-                    layer.Transparency=1-coverage*(1-p.Transparency)
-                    old.factor=factor;old.alpha=p.Transparency
-                end
-                if p.Anchored or not layer.Parent then layer.CFrame=p.CFrame end
-                if old.size~=p.Size then layer.Size=p.Size*1.004;old.size=p.Size end
-                if layer.Parent~=V.coats then layer.Parent=V.coats end
-                V.surfaces[p]=layer
-                V.layers=V.layers+1
-            end
-        elseif old.shell then
-            V.surfaces[p]=nil;old.style=nil;old.factor=nil;old.size=nil
-            old.shell:Destroy();old.shell=nil;old.tried=nil
-        end
-    end
-    V.layers=0
-    local nearby={}
-    for _,pl in ipairs(Players:GetPlayers()) do
-        local ch=pl.Character
-        if ch then
-            chars[ch]=true
-            if s.people then
-                local dist=(ch:GetPivot().Position-center).Magnitude
-                if dist<=radius then table.insert(nearby,{ch,dist}) end
-            end
-        end
-    end
-    table.sort(nearby,function(a,b) return a[2]<b[2] end)
-    for _,entry in ipairs(nearby) do
-        if count>=cap then break end
-        for _,p in ipairs(entry[1]:GetDescendants()) do apply(p) end
-    end
-    if s.floor or s.blocks then
-        local params=OverlapParams.new()
-        params.MaxParts=cap*2
-        if V.coats then params.FilterDescendantsInstances={V.coats} end
-        for _,p in ipairs(workspace:GetPartBoundsInRadius(center,radius,params)) do
-            local ancestor=p.Parent
-            while ancestor and not chars[ancestor] do ancestor=ancestor.Parent end
-            if not ancestor then
-                local floor=math.abs(p.CFrame.UpVector.Y)>.85 and math.min(p.Size.X,p.Size.Z)>=2*p.Size.Y
-                if (floor and s.floor) or (not floor and s.blocks) then apply(p) end
-            end
-        end
-    end
-    for p,old in pairs(V.changed) do
-        if not keep[p] then
-            V.removeFinish(p,old)
-            V.changed[p]=nil
-        end
-    end
-    V.count=count
-end
-function V.shadeStatus()
-    if not V.settings.gloss then return "Activar brillo" end
-    if V.settings.strength==0 then return "ON · Sube la intensidad" end
-    if V.count==0 then return "ON · Sin piezas cercanas" end
-    return string.format("ON · %d piezas · %d capas",V.count,V.layers or 0)
-end
-function V.paint()
-    local ok,err=pcall(V.shade)
-    if not ok then V.clear();V.settings.gloss=false;warn(err);notice("Shading suspendido") end
-end
+
 function V.sync()
-    V.paint()
-    if V.timer then V.timer:Disconnect();V.timer=nil end
-    V.dirtyShade=false
-    if V.settings.gloss then
-        local elapsed=0
-        V.timer=Run.Heartbeat:Connect(function(dt)
-            elapsed=elapsed+dt
-            if elapsed>(V.dirtyShade and .1 or (V.settings.eco and .9 or .4)) then
-                V.dirtyShade=false
-                elapsed=0
-                V.paint()
-                V.buttons.gloss.Text=V.shadeStatus()
-                if not V.settings.gloss then V.timer:Disconnect();V.timer=nil end
-            end
-        end)
+    V.stopMaterialQueue()
+    for part in pairs(V.changed) do V.queueMaterial(part) end
+    local s=V.settings
+    if (s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0) then
+        for _,part in ipairs(workspace:GetDescendants()) do V.queueMaterial(part) end
     end
 end
+
+add(workspace.DescendantAdded,function(part)
+    if V.settings.people or V.settings.blocks then
+        if part:IsA("Humanoid") and part.Parent then
+            for _,child in ipairs(part.Parent:GetDescendants()) do V.queueMaterial(child) end
+        else
+            V.queueMaterial(part)
+        end
+    end
+end)
+add(workspace.DescendantRemoving,function(part)
+    if V.changed[part] or V.shadePending[part] then V.queueMaterial(part) end
+end)
 do
-local defaults={gloss=false,people=true,floor=false,blocks=false,oil=false,candy=false,eco=UIS.TouchEnabled,
-    strength=1,opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
+local defaults={people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
+    opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
 V.defaults=defaults
 V.settings=clone(defaults)
@@ -1713,35 +1653,24 @@ back.Size=dim(.23,-3,0,38);back.Position=dim(.54 ,-5,1,-43)
 nextB.Size=dim(.23,-3,0,38);nextB.Position=dim(.77 ,-5,1,-43)
 back.Text="Deshacer";nextB.Text="Rehacer"
 back.TextSize=11;nextB.TextSize=11
-switch("SHADE","gloss","Shading",1)
-section(pages.SHADE,"ACABADO",2)
-local finishes=make("Frame",pages.SHADE,{Name="Finishes",LayoutOrder=3,
-    Size=dim(1,-5,0,44),BackgroundTransparency=1,ZIndex=51})
-for i,entry in ipairs({{"glass","Vidrio"},{"oil","Aceite"},{"candy","Caramelo"}}) do
-    local key=entry[1]
-    local b=button(finishes,key,entry[2],dim(1/3,-4,1,0),dim((i-1)/3,2,0,0),52)
-    b.TextSize=11
-    V.buttons[key]=b
-    tap(b,function()
-        local s=V.settings
-        s.candy=key=="candy";s.oil=key=="oil";s.gloss=true
-        if s.strength==0 then V.power.set(1,false);s.strength=1 end
+for i,group in ipairs({"people","blocks"}) do
+    local key=group
+    local order=i*10
+    control("SHADE",key,key=="people" and "Personaje" or "Bloques",order,function()
+        V.settings[key]=not V.settings[key]
         V.sync();refreshUI()
     end)
+    control("SHADE",key.."Finish","Vidrio",order+1,function()
+        local option=key.."Finish"
+        V.settings[option]=V.settings[option]%#V.finishes+1
+        V.sync();refreshUI()
+    end)
+    local powerKey=key.."Power"
+    ranges[powerKey]={0,1}
+    makeSlider(pages.SHADE,powerKey,order+2,1,
+        function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
+        function(v) V.settings[powerKey]=v end)
 end
-V.power=makeSlider(pages.SHADE,"strength",5,defaults.strength,
-    function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
-    function(v) V.settings.strength=v;V.dirtyShade=true end)
-ranges.strength={0,1}
-V.power.shell.Visible=true
-V.power.trigger.Size=dim(1,-5,0,30)
-V.power.trigger.TextColor3=C.accent
-section(pages.SHADE,"APLICAR A",7)
-switch("SHADE","people","Personajes",8)
-switch("SHADE","floor","Suelo plano",9)
-switch("SHADE","blocks","Bloques",10)
-switch("SHADE","eco","Ahorro móvil",11)
-section(pages.SHADE,"Terrain nativo excluido",12)
 for j,mode in ipairs({"auto","manual"}) do
     local m=mode
     control("DRONE",m,j==1 and "Tocar vehículo" or "Elegir pieza manualmente",j,function()
@@ -1825,8 +1754,19 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
             assert(type(k)=="number" and k>=1 and k<=#doc.profiles and validName(p.name) and not seen[p.name])
             for field in pairs(p) do assert(field=="name" or field=="data") end
             seen[p.name]=true
-            -- Perfiles anteriores a Aceite.
-            if p.data.settings.oil==nil then p.data.settings.oil=false end
+            local material=p.data.settings
+            if material.gloss~=nil then
+                local finish=material.oil and 2 or material.candy and 3 or 1
+                local strength=material.strength
+                material.people=material.gloss and material.people
+                material.blocks=material.gloss and (material.blocks or material.floor)
+                material.peopleFinish=finish;material.blocksFinish=finish
+                material.peoplePower=strength;material.blocksPower=strength
+                material.gloss=nil;material.oil=nil;material.candy=nil
+                material.floor=nil;material.eco=nil;material.strength=nil
+                p.data.values.strength=nil
+                p.data.values.peoplePower=strength;p.data.values.blocksPower=strength
+            end
             validate(p.data,capture())
         end
         V.profiles=doc.profiles
@@ -1844,12 +1784,9 @@ function V.draw()
         b.Text=type(title)=="table" and (title[1].." · "..title[2][s[k]]) or (title..(s[k] and " ON" or " OFF"))
         b.BackgroundColor3=s[k]==true and C.on or C.button
     end
-    V.buttons.gloss.Text=V.shadeStatus()
-    local selected=s.oil and "oil" or s.candy and "candy" or "glass"
-    for _,key in ipairs({"glass","oil","candy"}) do
-        local b=V.buttons[key]
-        b.BackgroundColor3=key==selected and C.accent or C.button
-        b.TextColor3=key==selected and C.bg or C.text
+    V.drawMaterialCounts()
+    for _,key in ipairs({"people","blocks"}) do
+        V.buttons[key.."Finish"].Text="Acabado · "..V.finishes[s[key.."Finish"]].name
     end
     V.buttons.key.Text="Añadir punto  ·  "..#V.route
     V.buttons.pause.Text=V.play and V.play.paused and "Continuar" or "Pausa"
@@ -2185,7 +2122,6 @@ add(Players.PlayerRemoving,function(p) refreshRoster(p) end)
 -- X. SALIDA / REEJECUCION IDÉMPOTENTE.
 local function cleanup(fromDestroy)
     if R.closed then return end
-    if V.timer then V.timer:Disconnect() end
     V.clear();V.inventory(false)
     Camera.stop()
     hideGameHUD(false)
@@ -2207,4 +2143,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v8.2.0] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v8.3.0] GUI montada en: "..tostring(gui.Parent))
