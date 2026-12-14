@@ -1,6 +1,10 @@
-# Arion Freecam v8.3.0
+# Arion Freecam v8.4.0
 
-Pendiente de ejecución en Delta. El registro de pruebas anterior es histórico.
+## Validación de v8.4.0
+
+No se ejecutó en Roblox ni en Delta. Se intentó `texlua tests/mock.lua`; el mock histórico de v8.0 no pudo inicializar v8.4 porque no define `workspace.DescendantAdded` (error en línea 57). Por tanto, esta ejecución no valida el comportamiento del shading. La validación en Delta móvil y PC sigue pendiente.
+
+El cambio se revisó estáticamente: la sincronización recorre las piezas cargadas en una única ejecución, no conecta una cola a Heartbeat y no modifica `BasePart.Color`. La aplicación a escenas grandes puede pausar el cliente mientras termina.
 
 ## Histórico de v8.2.0
 
@@ -26,3 +30,4 @@ Pendiente en Delta móvil y PC
 - Probar vehículos con chasis distintos, curvas, pérdida de objetivo, encuadre lateral, túneles y reproducción entre edificios.
 - Comparar materiales, FPS, batería y memoria con ambos presupuestos. Revisar HUD dinámico, personajes nuevos y cambios de cámara durante respawn.
 - Confirmar iluminación, seguimiento de jugadores, zoom, restauración al salir y ausencia de interferencias del juego. No se ha ejecutado en Roblox ni Delta.
+

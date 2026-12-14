@@ -40,4 +40,5 @@ La activación completa ocurre en una pasada síncrona. En mapas muy grandes, re
 
 ## Verificación
 
-El registro de 39 comprobaciones corresponde a v8.0.0. Para evaluar esta revisión ejecuta `texlua tests/mock.lua` y consulta el [informe](INFORME_PRUEBAS.md). El manifiesto se consulta con `sha256sum -c MANIFIESTO_SHA256.txt`.
+El mock de 39 comprobaciones corresponde a v8.0.0 y no es compatible con esta revisión: `texlua tests/mock.lua` falla al inicializar porque falta `workspace.DescendantAdded`. No se considera una prueba de v8.4.0. La validación en Delta está pendiente; consulta el [informe](INFORME_PRUEBAS.md). El manifiesto se consulta con `sha256sum -c MANIFIESTO_SHA256.txt`.
+
