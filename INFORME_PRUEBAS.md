@@ -1,4 +1,11 @@
-# Arion Freecam v8.0.0 · Verificación
+# Arion Freecam v8.1.0
+
+Revisión de código sobre c3eae51. El seguimiento automático ya salía antes del movimiento libre. Los saltos de rumbo al frenar y varias correcciones de colisión eran causas posibles de vibración. Se filtran los movimientos y se limita el giro. Se añadieron una copia independiente para RESET, controles separados, recubrimientos de vidrio y contadores.
+
+Pendiente de ejecución en esta versión. Comprobar RESET dos veces, cambio intermedio y UNDO general, historial por pasos, restauración de capas al cerrar y rendimiento en móvil. Comparar arranque desde Cámara Pro y desde Dron urbano con el mismo vehículo, curvas, frenadas y paredes. La validación en Delta sigue pendiente.
+
+## Histórico de v8.0.0
+
 
 Base v7.2.4 en 8eb59a2702543438e516ab8271e080eda6e89cfd. La documentación v7.0 mencionaba pruebas ausentes. El nuevo mock carga el script completo y añade un retorno de variables locales en memoria. Ejecutado con texlua desde la raíz. [Resultados](tests/resultado_mock.log).
 

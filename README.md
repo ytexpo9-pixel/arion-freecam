@@ -1,4 +1,4 @@
-# Arion Freecam v8.0.0
+# Arion Freecam v8.1.0
 
 Cámara local para Roblox en móvil y PC. Rama de evaluación `arion-v8`. La captura de video corresponde al grabador del dispositivo.
 
@@ -8,7 +8,7 @@ En Delta ejecuta el contenido de [Arion_Loader.lua](Arion_Loader.lua). Descarga 
 
 1. Toca el círculo AR para abrir PRO. Arrastra el círculo o la cabecera para recolocarlos. El botón − minimiza y X termina la sesión.
 2. Elige Cámara Pro para activar la cámara con suavizado máximo, FOV flotante de 70°, menú cerrado al 85% de opacidad al reabrir, HUD y mochila ocultos. AR queda disponible.
-3. Abre AR y usa las flechas inferiores para deshacer y rehacer hasta 40 acciones. GUI contiene RESET general. Otro RESET sin cambios conserva el historial. Una edición tras deshacer descarta los pasos futuros.
+3. En el pie del panel, Deshacer y Rehacer recorren hasta 40 pasos. RESET restablece cámara, perfiles activos, seguimiento, zoom, luz, controles, brillo y visibilidad. UNDO recupera el estado anterior al último RESET aunque hayas cambiado ajustes después. Pulsar RESET dos veces seguidas conserva la copia. Los perfiles guardados, rutas y marcas sobreviven al reset. Una edición nueva descarta los pasos futuros.
 4. En PRO, Toma limpia oculta la interfaz y los controles visibles. Pulsa F8 o toca dos veces la esquina superior izquierda para volver. Las zonas táctiles transparentes siguen funcionando.
 
 ## Controles
@@ -26,14 +26,16 @@ En Delta ejecuta el contenido de [Arion_Loader.lua](Arion_Loader.lua). Descarga 
 
 ### Rutas y seguimiento
 
-En DRON ajusta radio, altura, velocidad angular y respuesta. El seguimiento usa la velocidad de la pieza para anticipar el encuadre. En reposo usa su orientación. El horizonte se mantiene nivelado. Para una ruta, suelta el objetivo, coloca la cámara y añade al menos dos puntos. Ajusta duración, multiplicador y curva. Reproduce, pausa, continúa o detén la pasada. La interpolación suaviza cada tramo. El control de obstáculos limita el desplazamiento con un barrido de esfera y puede truncar una toma. No garantiza atravesar un recorrido completo ni resolver un inicio dentro de una pared.
+En DRON ajusta radio, altura, velocidad angular y respuesta. El seguimiento exclusivo filtra posición, velocidad y rumbo. Conserva la última dirección a baja velocidad y limita el giro. En seguimiento un único barrido entre el objetivo y la cámara acorta el brazo ante una pared. Para iniciar en reposo se usa la orientación de la pieza. El horizonte se mantiene nivelado. Para una ruta, suelta el objetivo, coloca la cámara y añade al menos dos puntos. Ajusta duración, multiplicador y curva. Reproduce, pausa, continúa o detén la pasada. La interpolación suaviza cada tramo. El control de obstáculos limita el desplazamiento con un barrido de esfera y puede truncar una toma. No garantiza atravesar un recorrido completo ni resolver un inicio dentro de una pared.
 
 ### Datos y límites
 
 Hasta 32 perfiles de 32 bytes de nombre. Se guarda configuración, sin objetivos, posiciones de cámara, rutas, marcas ni referencias de servidor. Con readfile, isfile y writefile compatibles se utiliza Arion_profiles_v8.json (esquema 1). Si falla la carga, el archivo queda intacto y los cambios permanecen en la sesión. Los inventarios propios del juego pueden compartir interfaz con otros controles. El juego puede volver a activar su HUD.
 
-El brillo simula vidrio con reflectancia y caramelo con un tinte cálido. Prioriza personajes. El suelo se estima por la forma y orientación de piezas planas. Se omiten Terrain nativo, mallas con SurfaceAppearance y materiales fuera de Plastic, SmoothPlastic, Glass y Metal. El motor puede ignorar reflejos. Sin trazado de rayos. El modo ahorro limita a 100 piezas en 42 studs cada 0,9 s frente a 400 en 100 studs cada 0,4 s. Los cambios se restauran al salir del radio, apagar o cerrar.
+En SHADING toca Vidrio o Caramelo para activar el acabado. El primer botón apaga el efecto. Elige intensidad y grupos. El contador indica piezas tratadas y capas de vidrio locales. Prioriza personajes, con suelo plano y bloques opcionales. Si marca cero piezas, acerca la cámara y revisa los grupos. En ahorro móvil se procesan hasta 100 piezas con 40 capas en 42 studs cada 0,9 s. En normal son 400 piezas con 120 capas en 100 studs cada 0,4 s.
+
+Las capas usan Glass semitransparente en piezas y mallas compatibles, sin colisión ni contacto. En otras superficies se intenta aplicar reflectancia y tinte. Se excluyen Terrain nativo, neón y piezas invisibles. El efecto depende del material, iluminación y calidad gráfica. Las capas pueden verse distintas en ropa deformable y algunos accesorios. No hay trazado de rayos.
 
 ## Verificación
 
-Desde la raíz ejecuta `texlua tests/mock.lua` y `sha256sum -c MANIFIESTO_SHA256.txt`. Consulta [el informe](INFORME_PRUEBAS.md) para conocer las limitaciones.
+El registro de 39 comprobaciones corresponde a v8.0.0. Para evaluar esta revisión ejecuta `texlua tests/mock.lua` y consulta el [informe](INFORME_PRUEBAS.md). El manifiesto se consulta con `sha256sum -c MANIFIESTO_SHA256.txt`.
