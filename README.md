@@ -1,4 +1,4 @@
-# Arion Freecam v8.1.0
+# Arion Freecam v8.2.0
 
 Cámara local para Roblox en móvil y PC. Rama de evaluación `arion-v8`. La captura de video corresponde al grabador del dispositivo.
 
@@ -32,9 +32,9 @@ En DRON ajusta radio, altura, velocidad angular y respuesta. El seguimiento excl
 
 Hasta 32 perfiles de 32 bytes de nombre. Se guarda configuración, sin objetivos, posiciones de cámara, rutas, marcas ni referencias de servidor. Con readfile, isfile y writefile compatibles se utiliza Arion_profiles_v8.json (esquema 1). Si falla la carga, el archivo queda intacto y los cambios permanecen en la sesión. Los inventarios propios del juego pueden compartir interfaz con otros controles. El juego puede volver a activar su HUD.
 
-En SHADING toca Vidrio o Caramelo para activar el acabado. El primer botón apaga el efecto. Elige intensidad y grupos. El contador indica piezas tratadas y capas de vidrio locales. Prioriza personajes, con suelo plano y bloques opcionales. Si marca cero piezas, acerca la cámara y revisa los grupos. En ahorro móvil se procesan hasta 100 piezas con 40 capas en 42 studs cada 0,9 s. En normal son 400 piezas con 120 capas en 100 studs cada 0,4 s.
+En SHADING toca Vidrio, Aceite o Caramelo para activar el acabado. El primer botón apaga el efecto. Elige intensidad y grupos. El contador indica piezas tratadas y capas de vidrio locales. Prioriza personajes, con suelo plano y bloques opcionales. Si marca cero piezas, acerca la cámara y revisa los grupos. En ahorro móvil se procesan hasta 100 piezas con 40 capas en 42 studs cada 0,9 s. En normal son 400 piezas con 120 capas en 100 studs cada 0,4 s.
 
-Las capas usan Glass semitransparente en piezas y mallas compatibles, sin colisión ni contacto. En otras superficies se intenta aplicar reflectancia y tinte. Se excluyen Terrain nativo, neón y piezas invisibles. El efecto depende del material, iluminación y calidad gráfica. Las capas pueden verse distintas en ropa deformable y algunos accesorios. No hay trazado de rayos.
+Vidrio alcanza 0,99 de reflectancia y 56% de cobertura en piezas opacas. Aceite usa SmoothPlastic con una mezcla de turquesa y violeta según la orientación. Caramelo conserva el brillo cálido. El ajuste inicial es 100%. Se priorizan los personajes más próximos a la cámara. Las capas de Vidrio y Caramelo usan Glass semitransparente en piezas y mallas compatibles, sin colisión ni contacto. En otras superficies se intenta aplicar reflectancia y tinte. Se excluyen Terrain nativo, neón y piezas invisibles. El efecto depende del material, iluminación y calidad gráfica. Las capas pueden verse distintas en ropa deformable y algunos accesorios. No hay trazado de rayos.
 
 ## Verificación
 

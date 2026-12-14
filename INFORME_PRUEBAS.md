@@ -1,4 +1,8 @@
-# Arion Freecam v8.1.0
+# Arion Freecam v8.2.0
+
+Versión sin pruebas de ejecución. Pendiente en Delta y en simulación. Revisar los tres acabados en móvil y PC con intensidad 0%, 50% y 100%, el contador de capas, la restauración del aspecto al cerrar, la carga de perfiles v8.1, la orientación de pantalla y el coste del seguimiento de capas. El registro de tests es histórico.
+
+## Histórico de v8.1.0
 
 Revisión de código sobre c3eae51. El seguimiento automático ya salía antes del movimiento libre. Los saltos de rumbo al frenar y varias correcciones de colisión eran causas posibles de vibración. Se filtran los movimientos y se limita el giro. Se añadieron una copia independiente para RESET, controles separados, recubrimientos de vidrio y contadores.
 

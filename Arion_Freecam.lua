@@ -1,4 +1,4 @@
--- ARION FREECAM v8.1.0 | Cámara Pro · Dron urbano
+-- ARION FREECAM v8.2.0 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v8.1.0] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v8.2.0] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v8.1.0] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v8.2.0] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -48,10 +48,10 @@ local rgb=Color3.fromRGB
 local dim=UDim2.new
 local px=UDim2.fromOffset
 local C={
-    bg=rgb(12,15,20), surface=rgb(21,26,33), elevated=rgb(29,35,44),
-    button=rgb(34,41,51), line=rgb(65,77,90), accent=rgb(93,221,205),
+    bg=rgb(10,14,21), surface=rgb(17,24,34), elevated=rgb(32,43,58),
+    button=rgb(29,39,53), line=rgb(62,83,102), accent=rgb(100,236,210),
     text=rgb(241,246,249), muted=rgb(169,184,198),
-    on=rgb(15,103,96), off=rgb(103,47,53), focus=rgb(37,83,106)
+    on=rgb(13,101,91), off=rgb(104,47,59), focus=rgb(30,81,111)
 }
 local function add(signal,callback)
     local c=signal:Connect(callback)
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v8.1.0] "..tostring(err)) end
+        if not ok then warn("[Arion v8.2.0] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -171,7 +171,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v8.1.0] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v8.2.0] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -246,16 +246,16 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION / FREECAM",dim(1,-92,0,35),px(12,5),51,14,true)
-header.Active=true
+local header=text(menu,"PanelDrag","ARION   /   8.2",dim(1,-92,0,35),px(12,5),51,14,true)
+header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
-local menuPower=button(menu,"MainPower","CAMARA APAGADA",dim(1,-20,0,39),px(10,45),51,C.off)
-local tabs=panel(menu,"Tabs",dim(1,-16,0,62),px(8,82),C.surface,50,8)
+local menuPower=button(menu,"MainPower","CAMARA APAGADA",dim(1,-20,0,38),px(10,44),51,C.off)
+local tabs=panel(menu,"Tabs",dim(1,-16,0,76),px(8,88),C.surface,50,8)
 local tabItems={}
 local tabNames={{"HOME","PRO"},{"MOVE","MOV"},{"CINE","CINE"},{"DRONE","DRON"},{"LIGHT","LUZ"},{"SHADE","SHADING"},{"PLAYERS","LOCK"},{"UI","GUI"}}
 for n,entry in ipairs(tabNames) do
-    local b=button(tabs,"Tab"..entry[1],entry[2],dim(.25,-3,.5,-3),dim(((n-1)%4)*.25,1,math.floor((n-1)/4)*.5,1),52)
+    local b=button(tabs,"Tab"..entry[1],entry[2],dim(.25,-4,.5,-4),dim(((n-1)%4)*.25,1,math.floor((n-1)/4)*.5,1),52)
     b.TextSize=11
     tabItems[entry[1]]=b
 end
@@ -311,10 +311,10 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v8.1.0] "..tostring(msg))
+    print("[Arion v8.2.0] "..tostring(msg))
 end
 local function row(page,name,value,order)
-    local item=button(page,name,value,dim(1,-5,0,39),px(0,0),52)
+    local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
     item.LayoutOrder=order
     return item
 end
@@ -409,7 +409,10 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
     rail.Active=true;knob.Active=true
     local item={name=name,initial=initial,value=initial,shell=shell,
         rail=rail,knob=knob,trigger=trigger}
+    local fill=panel(rail,"Progress",dim(initial,0,1,0),px(0,0),C.accent,52,4)
+    knob.BackgroundColor3=C.text
     function item.set(v,notify)
+        fill.Size=dim(math.clamp(v,0,1),0,1,0)
         v=math.clamp(v,0,1)
         item.value=v
         knob.Position=UDim2.fromScale(v,.5)
@@ -453,6 +456,7 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
     -- En Roblox el evento del hijo (rail/knob) no siempre llega al contenedor.
     add(shell.InputBegan,beginSlide)
     add(rail.InputBegan,beginSlide)
+    add(fill.InputBegan,beginSlide)
     add(knob.InputBegan,beginSlide)
     tap(trigger,function()
         shell.Visible=not shell.Visible
@@ -860,12 +864,12 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v8.1.0] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v8.2.0] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(function()
         Run:BindToRenderStep(Camera.render,Enum.RenderPriority.Camera.Value+1,function(dt)
             local good,errorMessage=pcall(updateCamera,dt)
             if not good then
-                warn("[Arion v8.1.0] Motor de camara: "..tostring(errorMessage))
+                warn("[Arion v8.2.0] Motor de camara: "..tostring(errorMessage))
                 Camera.stop()
                 notice("Camara detenida: error de motor")
             end
@@ -997,16 +1001,21 @@ local undoPanel=row(pages.UI,"UndoAll","DESHACER",90)
 S.quickFolded=false
 local function layout()
     local size=rootSize(root)
-    local width=math.min(292,size.X-16)
-    local height=math.min(448,size.Y-12)
+    local width=math.min(306,size.X-16)
+    local height=math.min(488,size.Y-12)
     menu.Size=px(width,height)
     -- En pantallas estrechas deja el dock rapido libre en el borde derecho.
     if size.X<650 and menu.Position.X.Scale==0 and menu.Position.X.Offset==69 then
         menu.Position=px(8,11)
     end
     -- La pagina se adapta a la altura real, sin fijar 420 px en pantallas pequenas.
-    local pageHeight=math.max(48,height-191)
+    local compact=height<390
+    local top=compact and 150 or 170
+    tabs.Size=dim(1,-16,0,compact and 60 or 76)
+    local pageHeight=math.max(36,height-top-50)
+    pageScrollZone.Position=dim(1,-30,0,top)
     for _,page in pairs(pages) do
+        page.Position=px(9,top)
         page.Size=dim(1,-46,0,pageHeight)
         resizeCanvas(page,6)
     end
@@ -1084,9 +1093,10 @@ refreshUI=function()
         pointer.pageScroll=nil
     end
     for key,tabButton in pairs(tabItems) do
-        tabButton.BackgroundColor3=S.tab==key and C.focus or C.button
+        tabButton.BackgroundColor3=S.tab==key and C.accent or C.surface
+        tabButton.TextColor3=S.tab==key and C.bg or C.muted
     end
-    for _,page in pairs(pages) do resizeCanvas(page,6) end
+    resizeCanvas(pages[S.tab],6)
     if V.draw then V.draw() end
     updatePageScroll()
 end
@@ -1138,7 +1148,7 @@ end
 local function clearSliders()
     for _,item in ipairs(sliders) do
         item.set(item.initial,false)
-        item.shell.Visible=false
+        item.shell.Visible=item==V.power
     end
 end
 local function clone(t)
@@ -1343,6 +1353,7 @@ end
 
 -- Brillo local sobre piezas compatibles. Nunca cambiar materiales físicos.
 function V.removeFinish(part,old)
+    V.surfaces[part]=nil
     if old.shell then old.shell:Destroy() end
     pcall(function() part.Reflectance=old[1];part.Color=old[2] end)
 end
@@ -1386,16 +1397,43 @@ function V.layer(p)
     shell.Size=p.Size*1.004
     return shell
 end
+-- Coeficientes de respuesta independientes de las instancias de la escena.
+V.finishes={
+    glass={tone=rgb(195,229,255),reflection=.99,coverage=.56,tint=.06},
+    oil={tone=rgb(84,218,234),edge=rgb(173,119,255),reflection=.94,coverage=.51,tint=.09},
+    candy={tone=rgb(255,169,78),reflection=.85,coverage=.52,tint=.22}
+}
+function V.finishParams(s)
+    local style=V.finishes[s.oil and "oil" or s.candy and "candy" or "glass"]
+    local power=1-(1-math.clamp(s.strength,0,1))^1.45
+    return style,power*style.reflection,power*style.coverage,power*style.tint
+end
 function V.prepareLayers()
     if V.coats then return end
     V.coats=make("Folder",workspace,{Name="ArionLocalGlass"})
-    V.follow=Run.RenderStepped:Connect(function()
-        for p,old in pairs(V.changed) do
-            local shell=old.shell
-            if shell and p.Parent and not p.Anchored then shell.CFrame=p.CFrame end
+    local elapsed=0
+    V.follow=Run.RenderStepped:Connect(function(dt)
+        elapsed=elapsed+dt
+        local cam=workspace.CurrentCamera
+        local oil=V.settings.oil and cam and elapsed>=(V.settings.eco and .12 or .06)
+        if oil then elapsed=0 end
+        for p,shell in pairs(V.surfaces) do
+            if p.Parent and shell.Parent then
+                if not p.Anchored then shell.CFrame=p.CFrame end
+                if oil then
+                    local delta=cam.CFrame.Position-p.Position
+                    local view=delta*(1/math.max(.01,delta.Magnitude))
+                    local f=p.CFrame
+                    local facing=math.abs(f.LookVector:Dot(view))
+                    local blend=math.clamp(.7*(1-facing)+.3*math.abs(f.RightVector:Dot(view)),0,1)
+                    local style=V.finishes.oil
+                    shell.Color=style.tone:Lerp(style.edge,blend)
+                end
+            elseif shell.Parent then shell.Parent=nil end
         end
     end)
 end
+V.surfaces={}
 function V.shade()
     local s=V.settings
     if not s.gloss or s.strength==0 or not workspace.CurrentCamera then V.clear();V.count=0;return end
@@ -1404,6 +1442,7 @@ function V.shade()
     local keep,chars={},{}
     local count=0
     local cap=s.eco and 100 or 400
+    local style,factor,coverage,tint=V.finishParams(s)
     local function apply(p)
         if count>=cap or not p:IsA("BasePart") or p:IsA("Terrain") or p.Transparency>=1 then return end
         if (V.coats and p.Parent==V.coats) or p.Material==Enum.Material.Neon or keep[p] then return end
@@ -1411,12 +1450,9 @@ function V.shade()
         V.changed[p]=old
         keep[p]=true
         count=count+1
-        local power=s.strength
-        local tint=s.candy and rgb(255,170,88) or rgb(186,227,251)
-        local factor=power*(s.candy and .52 or .68)
         local shine=old[1]+(1-old[1])*factor
         if math.abs(p.Reflectance-shine)>.001 then p.Reflectance=shine end
-        local color=old[2]:Lerp(tint,power*(s.candy and .23 or .07))
+        local color=old[2]:Lerp(style.tone,tint)
         if p.Color~=color then p.Color=color end
         if V.layers<(s.eco and 40 or 120) then
             if not old.tried then
@@ -1427,31 +1463,48 @@ function V.shade()
             if old.shell then
                 V.prepareLayers()
                 local layer=old.shell
-                layer.Color=tint
-                layer.Reflectance=factor
-                layer.Transparency=1-power*(s.candy and .38 or .32)*(1-p.Transparency)
-                layer.CFrame=p.CFrame
-                layer.Size=p.Size*1.004
-                layer.Parent=V.coats
+                if old.style~=style then
+                    layer.Color=style.tone
+                    layer.Material=s.oil and Enum.Material.SmoothPlastic or Enum.Material.Glass
+                    old.style=style
+                end
+                if old.factor~=factor or old.alpha~=p.Transparency then
+                    layer.Reflectance=factor
+                    layer.Transparency=1-coverage*(1-p.Transparency)
+                    old.factor=factor;old.alpha=p.Transparency
+                end
+                if p.Anchored or not layer.Parent then layer.CFrame=p.CFrame end
+                if old.size~=p.Size then layer.Size=p.Size*1.004;old.size=p.Size end
+                if layer.Parent~=V.coats then layer.Parent=V.coats end
+                V.surfaces[p]=layer
                 V.layers=V.layers+1
             end
         elseif old.shell then
+            V.surfaces[p]=nil;old.style=nil;old.factor=nil;old.size=nil
             old.shell:Destroy();old.shell=nil;old.tried=nil
         end
     end
     V.layers=0
+    local nearby={}
     for _,pl in ipairs(Players:GetPlayers()) do
         local ch=pl.Character
         if ch then
             chars[ch]=true
-            if s.people and (ch:GetPivot().Position-center).Magnitude<=radius then
-                for _,p in ipairs(ch:GetDescendants()) do apply(p) end
+            if s.people then
+                local dist=(ch:GetPivot().Position-center).Magnitude
+                if dist<=radius then table.insert(nearby,{ch,dist}) end
             end
         end
+    end
+    table.sort(nearby,function(a,b) return a[2]<b[2] end)
+    for _,entry in ipairs(nearby) do
+        if count>=cap then break end
+        for _,p in ipairs(entry[1]:GetDescendants()) do apply(p) end
     end
     if s.floor or s.blocks then
         local params=OverlapParams.new()
         params.MaxParts=cap*2
+        if V.coats then params.FilterDescendantsInstances={V.coats} end
         for _,p in ipairs(workspace:GetPartBoundsInRadius(center,radius,params)) do
             local ancestor=p.Parent
             while ancestor and not chars[ancestor] do ancestor=ancestor.Parent end
@@ -1482,11 +1535,13 @@ end
 function V.sync()
     V.paint()
     if V.timer then V.timer:Disconnect();V.timer=nil end
+    V.dirtyShade=false
     if V.settings.gloss then
         local elapsed=0
         V.timer=Run.Heartbeat:Connect(function(dt)
             elapsed=elapsed+dt
-            if elapsed>(V.settings.eco and .9 or .4) then
+            if elapsed>(V.dirtyShade and .1 or (V.settings.eco and .9 or .4)) then
+                V.dirtyShade=false
                 elapsed=0
                 V.paint()
                 V.buttons.gloss.Text=V.shadeStatus()
@@ -1496,8 +1551,8 @@ function V.sync()
     end
 end
 do
-local defaults={gloss=false,people=true,floor=false,blocks=false,candy=false,eco=UIS.TouchEnabled,
-    strength=.8,opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
+local defaults={gloss=false,people=true,floor=false,blocks=false,oil=false,candy=false,eco=UIS.TouchEnabled,
+    strength=1,opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
 V.defaults=defaults
 V.settings=clone(defaults)
@@ -1520,7 +1575,7 @@ local function slider(page,key,title,order,lo,hi,scale)
     ranges[key]={lo,hi}
     makeSlider(pages[page],key,order,(defaults[key]-lo)/(hi-lo),
         function(v) return title.."   "..tostring(value(v)) end,
-        function(v) V.settings[key]=value(v);if key=="strength" then V.paint() end end)
+        function(v) V.settings[key]=value(v) end)
 end
 local labels={}
 local function switch(page,key,title,order)
@@ -1642,30 +1697,45 @@ end)
 slider("UI","opacity","Opacidad del menú",24,.5,1,100)
 control("UI","Float","FOV flotante",28,function() S.fovOverlayOpen=not S.fovOverlayOpen end)
 control("UI","Redo","REHACER",91,function() V.travel(true) end)
-local back=button(menu,"Back","↶",px(36,30),dim(1,-87,1,-35),56)
-local nextB=button(menu,"Next","↷",px(36,30),dim(1,-46,1,-35),56)
+local back=button(menu,"Back","↶",px(36,30),dim(1,-87,1,-43),56)
+local nextB=button(menu,"Next","↷",px(36,30),dim(1,-46,1,-43),56)
 tap(back,undoStep);tap(nextB,function() V.travel(true) end)
 for _,obj in ipairs({back,nextB,undoPanel,V.buttons.Redo,close,mini,recover}) do V.skip[obj]=true end
-local master=button(menu,"MasterReset","RESET",dim(.23,-3,0,30),dim(0,8,1,-35),56,C.off)
-local restore=button(menu,"RestoreReset","UNDO",dim(.23,-3,0,30),dim(.23,8,1,-35),56)
+local master=button(menu,"MasterReset","RESET",dim(.23,-3,0,38),dim(0,8,1,-43),56,C.off)
+local restore=button(menu,"RestoreReset","UNDO",dim(.23,-3,0,38),dim(.23,8,1,-43),56)
 master.TextSize=11;restore.TextSize=11
 tap(master,resetAll);tap(restore,V.restoreReset)
 -- Mensajes en la cabecera, con espacio para los cuatro botones de pie.
 status.Position=px(12,24);status.Size=dim(1,-100,0,18)
 status.TextWrapped=false
 header.Size=dim(1,-92,0,20)
-back.Size=dim(.23,-3,0,30);back.Position=dim(.54,-5,1,-35)
-nextB.Size=dim(.23,-3,0,30);nextB.Position=dim(.77,-5,1,-35)
+back.Size=dim(.23,-3,0,38);back.Position=dim(.54 ,-5,1,-43)
+nextB.Size=dim(.23,-3,0,38);nextB.Position=dim(.77 ,-5,1,-43)
 back.Text="Deshacer";nextB.Text="Rehacer"
 back.TextSize=11;nextB.TextSize=11
 switch("SHADE","gloss","Shading",1)
 section(pages.SHADE,"ACABADO",2)
-control("SHADE","glass","Vidrio",3,function() V.settings.candy=false;V.settings.gloss=true;V.sync() end)
-control("SHADE","candy","Caramelo",4,function() V.settings.candy=true;V.settings.gloss=true;V.sync() end)
-makeSlider(pages.SHADE,"strength",5,defaults.strength,
+local finishes=make("Frame",pages.SHADE,{Name="Finishes",LayoutOrder=3,
+    Size=dim(1,-5,0,44),BackgroundTransparency=1,ZIndex=51})
+for i,entry in ipairs({{"glass","Vidrio"},{"oil","Aceite"},{"candy","Caramelo"}}) do
+    local key=entry[1]
+    local b=button(finishes,key,entry[2],dim(1/3,-4,1,0),dim((i-1)/3,2,0,0),52)
+    b.TextSize=11
+    V.buttons[key]=b
+    tap(b,function()
+        local s=V.settings
+        s.candy=key=="candy";s.oil=key=="oil";s.gloss=true
+        if s.strength==0 then V.power.set(1,false);s.strength=1 end
+        V.sync();refreshUI()
+    end)
+end
+V.power=makeSlider(pages.SHADE,"strength",5,defaults.strength,
     function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
-    function(v) V.settings.strength=v;V.paint() end)
+    function(v) V.settings.strength=v;V.dirtyShade=true end)
 ranges.strength={0,1}
+V.power.shell.Visible=true
+V.power.trigger.Size=dim(1,-5,0,30)
+V.power.trigger.TextColor3=C.accent
 section(pages.SHADE,"APLICAR A",7)
 switch("SHADE","people","Personajes",8)
 switch("SHADE","floor","Suelo plano",9)
@@ -1755,6 +1825,8 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
             assert(type(k)=="number" and k>=1 and k<=#doc.profiles and validName(p.name) and not seen[p.name])
             for field in pairs(p) do assert(field=="name" or field=="data") end
             seen[p.name]=true
+            -- Perfiles anteriores a Aceite.
+            if p.data.settings.oil==nil then p.data.settings.oil=false end
             validate(p.data,capture())
         end
         V.profiles=doc.profiles
@@ -1773,8 +1845,12 @@ function V.draw()
         b.BackgroundColor3=s[k]==true and C.on or C.button
     end
     V.buttons.gloss.Text=V.shadeStatus()
-    V.buttons.candy.BackgroundColor3=s.candy and C.on or C.button
-    V.buttons.glass.BackgroundColor3=s.candy and C.button or C.on
+    local selected=s.oil and "oil" or s.candy and "candy" or "glass"
+    for _,key in ipairs({"glass","oil","candy"}) do
+        local b=V.buttons[key]
+        b.BackgroundColor3=key==selected and C.accent or C.button
+        b.TextColor3=key==selected and C.bg or C.text
+    end
     V.buttons.key.Text="Añadir punto  ·  "..#V.route
     V.buttons.pause.Text=V.play and V.play.paused and "Continuar" or "Pausa"
     V.buttons.release.Text=V.vehicle and ("Soltar · "..V.vehicle.Name) or "Sin objetivo"
@@ -2131,4 +2207,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v8.1.0] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v8.2.0] GUI montada en: "..tostring(gui.Parent))
