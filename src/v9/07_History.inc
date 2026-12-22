@@ -77,7 +77,7 @@ function V.finish()
     local a=V.before
     V.before=nil
     if not a then return end
-    if a.settings.peoplePower~=V.settings.peoplePower or a.settings.blocksPower~=V.settings.blocksPower then
+    if a.settings.shadingPower~=V.settings.shadingPower or a.settings.shading~=V.settings.shading then
         V.sync()
     end
     local b=V.capture()
