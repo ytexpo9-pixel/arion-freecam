@@ -204,13 +204,9 @@ local clearWatch=row(pages.PLAYERS,"StopWatching","Dejar de seguir jugador",50)
 section(pages.UI,"INTERFAZ Y ACCESO RAPIDO",1)
 local modeButton=row(pages.UI,"VisualMode","Interfaz: Completa",10)
 local hudButton=row(pages.UI,"HideOtherGUI","Ocultar interfaces del juego",20)
-local quickButton=row(pages.UI,"QuickEnabled","Barra rapida: ON",30)
 local controlOpacitySlider=makeSlider(pages.UI,"ControlOpacity",40,.68,
     function(v) return string.format("Opacidad tactil  /  %d%%",math.floor(v*100+.5)) end,
     function(v) S.controlsOpacity=v end)
-local quickOpacitySlider=makeSlider(pages.UI,"QuickOpacity",50,.9,
-    function(v) return string.format("Opacidad barra rapida  /  %d%%",math.floor(v*100+.5)) end,
-    function(v) S.quickOpacity=v end)
 local cineOpacitySlider=makeSlider(pages.UI,"CineOpacity",60,.88,
     function(v) return string.format("Opacidad panel CINE  /  %d%%",math.floor(v*100+.5)) end,
     function(v) S.cineOpacity=v end)
