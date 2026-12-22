@@ -101,10 +101,19 @@ local function layout()
         clampPosition(root,obj,Vector2.new(size.X*p.X.Scale+p.X.Offset,
             size.Y*p.Y.Scale+p.Y.Offset))
     end
-    -- En portrait, el control FOV se eleva por encima del pad de movimiento.
+    -- Pantallas pequeñas: joystick circular dentro del viewport y panel CINE escalado.
+    local side=math.floor(math.min(116,math.max(72,math.min(size.X*.25,size.Y*.31))))
+    pad.Size=px(side,side)
+    pad.Position=px(math.max(8,math.floor(size.X*.022)),math.max(4,size.Y-side-14))
+    local stickSide=math.floor(math.max(26,side*.33))
+    stick.Size=px(stickSide,stickSide)
+    up.Size=px(60,44);down.Size=px(60,44)
+    up.Position=px(math.max(4,size.X-68),math.max(4,size.Y-112))
+    down.Position=px(math.max(4,size.X-68),math.max(4,size.Y-62))
     local portrait=size.X<520 and size.Y>size.X
-    fovOverlay.Size=px(math.clamp(size.X-280,150,340),44)
-    fovOverlay.Position=dim(.5,0,1,portrait and -145 or -16)
+    fovOverlay.Size=px(math.min(340,math.max(120,size.X*.46)),44)
+    fovOverlay.Position=dim(.5,0,1,portrait and -math.max(130,side+36) or -16)
+    cineScale.Scale=math.min(1,math.max(.45,(size.X-20)/194),math.max(.45,(size.Y-32)/276))
     bound(launcher);bound(menu);bound(cine)
 end
 local function modeName()
