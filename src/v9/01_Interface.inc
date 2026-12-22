@@ -12,7 +12,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v9.0.2-rc3] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v9.0.4-rc5] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -71,9 +71,10 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 
 -- Panel con pestañas: no hay que recorrer una unica lista interminable.
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
+local menuScale=make("UIScale",menu,{Name="AdaptiveScale",Scale=1})
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   9 RC3",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   9 RC5",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -138,7 +139,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v9.0.2-rc3] "..tostring(msg))
+    print("[Arion v9.0.4-rc5] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)

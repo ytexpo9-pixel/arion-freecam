@@ -1,3 +1,4 @@
+RC5: suite verificable en tests/v9/run_rc5.sh. Cinco baterías: integración, efectos, ciclo de vida, movimiento y regresiones RC5. Lua 5.4; son pruebas simuladas, no Roblox real. Véase tests/v9/README.md.
 Arion Cam 9.0.2 RC3 | Verificación de código y casos pendientes
 Rama: arion-v9-rc3-general-shading-fov
 Origen: arion-v9-rc2-shading-cleanui; main intacta.

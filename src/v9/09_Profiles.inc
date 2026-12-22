@@ -15,7 +15,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9_rc4.json"
+V.path="Arion_profiles_v9_rc5.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)

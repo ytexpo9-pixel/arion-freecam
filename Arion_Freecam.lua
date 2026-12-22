@@ -1,4 +1,4 @@
--- ARION FREECAM v9.0.2-rc3 | Cámara Pro · Dron urbano
+-- ARION FREECAM v9.0.4-rc5 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, control CINE adaptable, Shading general y luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v9.0.2-rc3] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v9.0.4-rc5] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v9.0.2-rc3] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v9.0.4-rc5] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v9.0.2-rc3] "..tostring(err)) end
+        if not ok then warn("[Arion v9.0.4-rc5] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -128,8 +128,10 @@ local function rootSize(root)
 end
 local function clampPosition(root,obj,p)
     local s=rootSize(root)
-    local w=s.X*obj.Size.X.Scale+obj.Size.X.Offset
-    local h=s.Y*obj.Size.Y.Scale+obj.Size.Y.Offset
+    local scaling=obj:FindFirstChildOfClass("UIScale")
+    local factor=scaling and scaling.Scale or 1
+    local w=(s.X*obj.Size.X.Scale+obj.Size.X.Offset)*factor
+    local h=(s.Y*obj.Size.Y.Scale+obj.Size.Y.Offset)*factor
     obj.Position=px(math.clamp(p.X,0,math.max(0,s.X-w)),
         math.clamp(p.Y,0,math.max(0,s.Y-h)))
 end
@@ -184,7 +186,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v9.0.2-rc3] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v9.0.4-rc5] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -243,9 +245,10 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 
 -- Panel con pestañas: no hay que recorrer una unica lista interminable.
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
+local menuScale=make("UIScale",menu,{Name="AdaptiveScale",Scale=1})
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   9 RC3",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   9 RC5",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -310,7 +313,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v9.0.2-rc3] "..tostring(msg))
+    print("[Arion v9.0.4-rc5] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
@@ -1022,7 +1025,7 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v9.0.2-rc3] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v9.0.4-rc5] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(Camera.bind)
     if not runOK then
         notice("No se pudo iniciar: "..tostring(runErr))
@@ -1138,10 +1141,15 @@ local resetPanel=row(pages.UI,"ResetAll","RESET GENERAL",80)
 local undoPanel=row(pages.UI,"UndoAll","DESHACER",90)
 local function layout()
     local size=rootSize(root)
-    local width=math.min(306,size.X-16)
-    local height=math.min(488,size.Y-12)
+    -- Mantener al menos 300 px de espacio virtual interno: una altura real
+    -- menor usa UIScale para que el contenido nunca invada el pie del panel.
+    local scale=math.min(1,math.max(.45,(size.Y-12)/300),math.max(.45,(size.X-16)/306))
+    menuScale.Scale=scale
+    local width=math.min(306,(size.X-16)/scale)
+    local height=math.min(488,(size.Y-12)/scale)
     menu.Size=px(width,height)
-    -- En pantallas estrechas deja el dock rapido libre en el borde derecho.
+    -- Reubicar el panel si sus dimensiones reales cambiaron por rotacion.
+    -- En pantallas estrechas deja el espacio visible para el launcher.
     if size.X<650 and menu.Position.X.Scale==0 and menu.Position.X.Offset==69 then
         menu.Position=px(8,11)
     end
@@ -1494,6 +1502,7 @@ V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
 local enabled,signature=false,nil
+local rescanPending=false
 local effects,outlines={},{}
 local dirty=false
 function V.restoreMaterial(part)
@@ -1549,7 +1558,7 @@ end
 function V.drawMaterialCounts()
     local button=V.buttons.shading
     if button then
-        button.Text=V.settings.shading and "Shading general · ON" or "Shading general · OFF"
+        button.Text=V.settings.shading and ("Shading · "..V.shadeCounts.people.." av. / "..V.shadeCounts.blocks.." bloq.") or "Shading general · OFF"
         button.BackgroundColor3=V.settings.shading and C.on or C.button
     end
 end
@@ -1609,14 +1618,25 @@ function V.sync()
     local token=tostring(s.shading)..":"..tostring(s.shadingPower)
     if token==signature then return end
     signature=token
-    resetQueue()
+    local wasEnabled=enabled
     enabled=s.shading and s.shadingPower>0
-    if enabled then
+    if not enabled then
+        rescanPending=false
+        resetQueue()
+    elseif not wasEnabled then
+        rescanPending=false
+        resetQueue()
         push(workspace:GetChildren())
         for _,other in ipairs(Players:GetPlayers()) do
             queueAvatar(other.Character)
         end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
+    else
+        -- Recalcular partes ya modificadas y, una sola vez por ráfaga de
+        -- cambios, volver a recorrer las que antes no superaban su valor base.
+        -- Conservar las colas evita la inanición durante arrastres rápidos.
+        rescanPending=true
+        for part in pairs(V.changed) do V.queueMaterial(part) end
     end
     batch()
     V.drawMaterialCounts()
@@ -1648,7 +1668,7 @@ local function purge(t)
     for k in pairs(t) do release(t,k) end
 end
 function V.clear()
-    enabled=false;signature=nil
+    enabled=false;signature=nil;rescanPending=false
     resetQueue()
     for part in pairs(V.changed) do V.restoreMaterial(part) end
     purge(effects);purge(outlines)
@@ -1715,6 +1735,11 @@ local function update(dt)
     if not s or R.closed then return end
     performance(dt,s)
     if #work>0 or #stream>0 or (not enabled and next(V.changed)) then batch() end
+    -- Los cambios de intensidad se consolidan tras acabar el lote actual.
+    if enabled and rescanPending and #work==0 and #stream==0 then
+        rescanPending=false
+        push(workspace:GetChildren())
+    end
     counts=counts+dt
     if dirty and counts>.2 then V.drawMaterialCounts();counts=0;dirty=false end
     local cam=S.active and S.cam
@@ -1773,7 +1798,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9_rc4.json"
+V.path="Arion_profiles_v9_rc5.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
@@ -2096,8 +2121,9 @@ end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
         local path=isfile(V.path) and V.path or
+            (isfile("Arion_profiles_v9_rc4.json") and "Arion_profiles_v9_rc4.json" or
             (isfile("Arion_profiles_v9_rc3.json") and "Arion_profiles_v9_rc3.json" or
-            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json"))
+            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json")))
         if not isfile(path) then return end
         local raw=readfile(path)
         assert(#raw<200000)
@@ -2263,7 +2289,7 @@ end)
 -- Gesto exclusivo: el dedo debe comenzar ENCIMA de la perilla.
 -- Los cambios son relativos al inicio, sin saltos al tocar ni capturas ajenas.
 local function beginFloatingFov(i)
-    if pointer.slider or pointer.drag or pointer.zoom then return end
+    if pointer.slider or pointer.drag or pointer.zoom or pointer.pageScroll then return end
     if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
     local start=vec(i)
     local a,b=fovKnob.AbsolutePosition,fovKnob.AbsoluteSize
@@ -2519,4 +2545,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v9.0.2-rc3] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v9.0.4-rc5] GUI montada en: "..tostring(gui.Parent))

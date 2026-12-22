@@ -237,8 +237,9 @@ end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
         local path=isfile(V.path) and V.path or
+            (isfile("Arion_profiles_v9_rc4.json") and "Arion_profiles_v9_rc4.json" or
             (isfile("Arion_profiles_v9_rc3.json") and "Arion_profiles_v9_rc3.json" or
-            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json"))
+            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json")))
         if not isfile(path) then return end
         local raw=readfile(path)
         assert(#raw<200000)

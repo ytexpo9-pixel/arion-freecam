@@ -62,7 +62,7 @@ local nodes={}
 local function new(k)
  local n={ClassName=k,Visible=true,Enabled=true,AbsoluteSize=vec(360,720),AbsolutePosition=vec(0,0),
  BackgroundTransparency=0,TextTransparency=0,Transparency=0,CanvasPosition=vec(0,0)}
- for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
+ for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded CharacterAppearanceLoaded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
  function n:IsA(c)return c==k or c=="BasePart" and k=="Part" end
  function n:GetChildren() local a={} for _,v in ipairs(nodes) do if v.Parent==self then table.insert(a,v) end end return a end
  function n:FindFirstChildOfClass(c)for _,v in ipairs(self:GetChildren())do if v:IsA(c) then return v end end end

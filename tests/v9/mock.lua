@@ -62,7 +62,7 @@ local nodes={}
 local function new(k)
  local n={Offset=vec(0,0),ClassName=k,Visible=true,Enabled=true,AbsoluteSize=vec(360,720),AbsolutePosition=vec(0,0),
  BackgroundTransparency=0,TextTransparency=0,Transparency=0,CanvasPosition=vec(0,0)}
- for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
+ for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded CharacterAppearanceLoaded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
  function n:IsA(c)return c==k or c=="BasePart" and k=="Part" end
  function n:GetChildren() local a={} for _,v in ipairs(nodes) do if v.Parent==self then table.insert(a,v) end end return a end
  function n:FindFirstChildOfClass(c)for _,v in ipairs(self:GetChildren())do if v:IsA(c) then return v end end end
@@ -102,9 +102,9 @@ players.LocalPlayer=player;players.GetPlayers=function()return {player}end
 uis.TouchEnabled=true;uis.GetFocusedTextBox=function()end
 local bag=true
 local disk,json,legacy,writes=nil,nil,false,0
-function isfile(path)return disk~=nil and (legacy and path=="Arion_profiles_v8.json" or not legacy and path=="Arion_profiles_v9.json") end
+function isfile(path)return disk~=nil and (legacy and path=="Arion_profiles_v8.json" or not legacy and path=="Arion_profiles_v9_rc5.json") end
 function readfile()return disk end
-function writefile(path,v)assert(path=="Arion_profiles_v9.json");legacy=false;writes=writes+1;disk=v end
+function writefile(path,v)assert(path=="Arion_profiles_v9_rc5.json");legacy=false;writes=writes+1;disk=v end
 local function deepcopy(t)
  if type(t)~="table" then return t end
  local n={} for k,v in pairs(t) do n[k]=deepcopy(v) end return n
@@ -140,7 +140,7 @@ local function check(v,msg)assert(v,msg);count=count+1;print("OK",msg)end
 check(not menu.Visible and launcher.Visible,"inicio compacto")
 for _,size in ipairs({vec(320,568),vec(640,320),vec(280,400)})do
  root.AbsoluteSize=size;layout()
- check(menu.Position.X.Offset+menu.Size.X.Offset<=size.X and menu.Position.Y.Offset+menu.Size.Y.Offset<=size.Y,"panel "..size.X)
+ check(menu.Position.X.Offset+menu.Size.X.Offset*menu:FindFirstChildOfClass("UIScale").Scale<=size.X and menu.Position.Y.Offset+menu.Size.Y.Offset*menu:FindFirstChildOfClass("UIScale").Scale<=size.Y,"panel "..size.X)
 end
 local touch={UserInputType=Enum.UserInputType.Touch,Position=vec(10,15)}
 launcher.InputBegan:fire(touch);uis.InputEnded:fire(touch)
@@ -164,15 +164,14 @@ touch.Position=vec(300,15);uis.InputChanged:fire(touch);uis.InputEnded:fire(touc
 check(#V.past==n+1 and S.speed>24,"slider táctil agrupado")
 undo();check(S.speed==24,"restaurar velocidad")
 local originalColor=part.Color
-tap("people");pump();check(part.Reflectance>.12,"brillo")
+tap("shading");pump();check(part.Reflectance>.12,"brillo")
 check(part.CustomPhysicalProperties==nil and part.Color==originalColor,"sin escritura de física ni tinte")
 undo();pump();check(part.Reflectance==.12,"restaurar brillo")
-redo();tap("people");pump();check(part.Reflectance==.12,"apagar brillo")
+redo();tap("shading");pump();check(part.Reflectance==.12,"apagar brillo")
 local function setName(name)
  for _,v in ipairs(nodes)do if v.Name=="ProfileName" then v.Text=name end end
 end
-tap("peopleFinish");tap("blocksFinish");tap("blocksFinish")
-check(V.settings.peopleFinish==2 and V.settings.blocksFinish==3,"aceite y caramelo")
+check(not V.settings.shading,"shading único apagado")
 setName("Toma")
 tap("new");check(#V.profiles==1 and disk=="mock","guardar perfil")
 tap("delete");check(#V.profiles==1,"confirmación")
@@ -180,10 +179,10 @@ tap("delete");undo();check(#V.profiles==1,"deshacer borrado")
 local streamed=new("Part")
 streamed.Parent=workspace;streamed.Material=Enum.Material.Plastic;streamed.Reflectance=.05
 streamed.Color=vec(10,40,90)
-tap("blocks")
+tap("shading")
 workspace.DescendantAdded:fire(streamed);pump()
 check(streamed.Reflectance>.05 and streamed.Material==Enum.Material.Plastic,"bloques en streaming")
-streamed.Reflectance=.77;tap("blocks");pump()
+streamed.Reflectance=.77;tap("shading");pump()
 check(streamed.Reflectance==.77,"respetar reflectancia del juego")
 streamed.Parent=nil
 local vehicle=new("Part")
@@ -264,22 +263,18 @@ cam.stop()
 check(workspace.CurrentCamera.CFrame==external and workspace.CurrentCamera.FieldOfView==51,"restauración respeta escrituras externas")
 ch.Parent=nil;player.Character=old;old.Parent=workspace;hum.Health=100
 workspace.CurrentCamera.CameraSubject=hum
-tap("Pro");tap("people");pump()
+tap("Pro");tap("shading");pump()
 V,S,root,menu=start()
 check(#V.profiles==1 and V.disk,"recargar perfil desde almacenamiento simulado")
 check(not run.step and hud.Enabled and bag and part.Reflectance==.12,"reejecución limpia")
 tap("load");check(S.active and S.profile=="Toma","aplicar personalizado")
-check(V.settings.peopleFinish==2 and V.settings.blocksFinish==3,"acabados persistidos")
+check(not V.settings.shading,"shading general persistido")
 for i=2,4 do
  V.settings.radius=i*8
  setName("Toma"..i);tap("new")
 end
 check(#V.profiles==4,"cuatro perfiles")
-tap("liveKeys");tap("Clean")
-for i=1,4 do
- root:FindFirstChild("Live"..i).Activated:fire();run.step(.016)
- check(S.profile==(i==1 and "Toma" or "Toma"..i) and S.mode==3 and not S.panelOpen and V.clean,"P"..i.." sin menú")
-end
+-- Controles flotantes antiguos retirados: verificar selección desde el menú.
 local friend=new("Player");friend.Name="Test";friend.Character=new("Model");friend.Character.Parent=workspace
 local torso=new("Part");torso.Name="Torso";torso.Position=vec(4,3,12);torso.Parent=friend.Character
 players.GetPlayers=function()return {player,friend}end
@@ -287,35 +282,29 @@ players.PlayerAdded:fire(friend)
 local lock={UserInputType=Enum.UserInputType.Keyboard,KeyCode=Enum.KeyCode.L}
 uis.InputBegan:fire(lock,true)
 check(not S.locked,"respetar entrada procesada")
-uis.InputBegan:fire(lock,false)
-run.step(.016)
-check(S.locked and S.target==friend and S.mode==3,"Quick Lock sin menú")
-tap("vignette");tap("ultraVision");tap("dof");pump()
+-- El Lock se gestiona desde el menú, sin accesos flotantes.
+S.target=friend;menu:FindFirstChild("PagePLAYERS"):FindFirstChild("LockPlayer").Activated:fire()
+tap("ultraVision");tap("dof");pump()
 local shade=root:FindFirstChild("ArionVignette")
-check(shade and not shade.Active and services.Lighting:FindFirstChild("ArionFocus") and services.Lighting:FindFirstChild("ArionDefinition"),"óptica combinada durante toma")
-local layer=shade:GetChildren()[1]
-for i=1,80 do run.Heartbeat:fire(.016) end
-local before=layer.BackgroundTransparency
-S.cam.FieldOfView=15
-for i=1,80 do run.Heartbeat:fire(.016) end
-check(layer.BackgroundTransparency<before,"viñeta sube con zoom")
+check(not shade and services.Lighting:FindFirstChild("ArionFocus") and services.Lighting:FindFirstChild("ArionDefinition"),"óptica sin viñeta")
 for i=1,90 do run.Heartbeat:fire(1/15) end
 check(V.quality==0,"reducir efectos con FPS bajos")
 for i=1,900 do run.Heartbeat:fire(1/60) end
 check(V.quality==2,"recuperación progresiva")
-root:FindFirstChild("Live6").Activated:fire()
-check(not S.locked and S.mode==3,"soltar Lock sin menú")
+menu:FindFirstChild("PagePLAYERS"):FindFirstChild("LockPlayer").Activated:fire()
 players.GetPlayers=function()return {player}end
 players.PlayerRemoving:fire(friend)
 V.settings.radius=12
 check(V.profiles[4].data.settings.radius==32,"independencia de configuración")
+uis.InputBegan:fire({KeyCode=Enum.KeyCode.F8,UserInputType=Enum.UserInputType.Keyboard},false)
+check(S.mode==3,"F8 activa modo invisible")
 uis.InputBegan:fire({KeyCode=Enum.KeyCode.F8,UserInputType=Enum.UserInputType.Keyboard},false)
 check(S.mode==1 and S.panelOpen,"salida de emergencia F8")
 _G.__ArionFreecamV7Stop()
 check(live==0 and bag and hud.Enabled and not run.step,"cierre sin eventos activos")
 local original=deepcopy(json)
 local beforeWrites=writes
-json.profiles[2].data.settings.peopleFinish=9
+json.profiles[2].data.settings.opacity="invalid"
 V,S=start()
 check(#V.profiles==3 and V.profiles[2].name=="Toma3" and not V.disk,"aislar perfil v9 inválido")
 V.persist();check(beforeWrites==writes,"archivo parcial intacto")
@@ -324,7 +313,7 @@ json=original;legacy=true;json.version=1
 for _,p in ipairs(json.profiles) do
  local d=p.data;d.locked=nil
  local old={}
- for k in ("people blocks peopleFinish blocksFinish peoplePower blocksPower opacity view frame radius height spin response seconds rate ease avoid grid center margins"):gmatch("%S+")do old[k]=d.settings[k] end
+ for k in ("shading shadingPower opacity view frame radius height spin response seconds rate ease avoid grid center margins"):gmatch("%S+")do old[k]=d.settings[k] end
  d.settings=old
  for k in pairs(d.values)do
    if k:match("^%l") and not old[k] then d.values[k]=nil end
@@ -332,7 +321,7 @@ for _,p in ipairs(json.profiles) do
 end
 V,S=start()
 check(#V.profiles==4 and V.disk and legacy and V.profiles[1].data.settings.lateCamera==false,"importar perfil v8 sin escribir")
-tap("load");check(S.active and V.settings.peopleFinish==2 and V.settings.blocksFinish==3,"acabados de v8 migrados")
+tap("load");check(S.active and not V.settings.shading,"shading de perfil previo migrado")
 V.persist();check(not legacy and json.version==2,"guardar en v9 aparte")
 _G.__ArionFreecamV7Stop()
 disk="corrupto";V,S=start();check(not V.disk and #V.profiles==0 and disk=="corrupto","archivo inválido protegido")

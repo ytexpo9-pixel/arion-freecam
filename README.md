@@ -1,4 +1,4 @@
-# Arion Cam 9.0.3 RC4
+# Arion Cam 9.0.4 RC5
 
 Cámara cinematográfica local para móvil y PC. Esta versión candidata mantiene la toma durante el ciclo de vida del avatar. Usa el grabador del dispositivo para capturar el vídeo.
 
@@ -6,7 +6,7 @@ Cámara cinematográfica local para móvil y PC. Esta versión candidata mantien
 
 En una experiencia propia o autorizada, crea un LocalScript en `StarterPlayer > StarterPlayerScripts`, pega el contenido completo de [Arion_Freecam.lua](Arion_Freecam.lua) y pulsa Play. Esa ubicación permite que el script sobreviva a la sustitución del avatar. Evita StarterCharacterScripts. En Studio los perfiles duran la sesión.
 
-Los cargadores de esta rama apuntan a `arion-v9-rc4-no-vignette`. Dependen de un entorno externo con acceso HTTP y compilación de código. El cliente estándar usa el LocalScript. Revisa el código antes de ejecutarlo. La rama puede cambiar.
+Los cargadores de esta rama apuntan a `arion-v9-rc5-testing`. Dependen de un entorno externo con acceso HTTP y compilación de código. El cliente estándar usa el LocalScript. Revisa el código antes de ejecutarlo. La rama puede cambiar.
 
 Pulsa **AR → PRO → Cámara Pro**. Si otro controlador devuelve la cámara al avatar, prueba **GUI → Compatibilidad · cámara tardía**. El cambio se aplica durante la sesión y se conserva al cambiar de perfil. La prioridad normal es Camera + 1. La opción tardía usa Last. Cada fotograma parte de la pose privada de Arion. Una escritura posterior o de igual prioridad aún puede imponerse. Desactiva la cámara durante escenas obligatorias. Arion no deshabilita scripts ni cambia archivos del juego.
 
@@ -34,3 +34,7 @@ Pulsa **AR → PRO → Cámara Pro**. Si otro controlador devuelve la cámara al
 ## RC4
 
 Se eliminó completamente la opción de viñeta, sus controles y su motor visual. Se mantienen Shading general, profundidad de campo, Ultra Vision y demás funciones. Los perfiles RC3 se importan sin sus antiguas propiedades de viñeta.
+
+## Entorno de pruebas RC5
+
+Ejecuta `bash tests/v9/run_rc5.sh` con Python 3 y Lua 5.4, o consulta [tests/v9/README.md](tests/v9/README.md) para usar Docker. Esta batería simula las APIs de Roblox: no sustituye la comprobación visual real en Android.

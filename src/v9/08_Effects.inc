@@ -7,6 +7,7 @@ V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
 local enabled,signature=false,nil
+local rescanPending=false
 local effects,outlines={},{}
 local dirty=false
 function V.restoreMaterial(part)
@@ -62,7 +63,7 @@ end
 function V.drawMaterialCounts()
     local button=V.buttons.shading
     if button then
-        button.Text=V.settings.shading and "Shading general · ON" or "Shading general · OFF"
+        button.Text=V.settings.shading and ("Shading · "..V.shadeCounts.people.." av. / "..V.shadeCounts.blocks.." bloq.") or "Shading general · OFF"
         button.BackgroundColor3=V.settings.shading and C.on or C.button
     end
 end
@@ -122,14 +123,25 @@ function V.sync()
     local token=tostring(s.shading)..":"..tostring(s.shadingPower)
     if token==signature then return end
     signature=token
-    resetQueue()
+    local wasEnabled=enabled
     enabled=s.shading and s.shadingPower>0
-    if enabled then
+    if not enabled then
+        rescanPending=false
+        resetQueue()
+    elseif not wasEnabled then
+        rescanPending=false
+        resetQueue()
         push(workspace:GetChildren())
         for _,other in ipairs(Players:GetPlayers()) do
             queueAvatar(other.Character)
         end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
+    else
+        -- Recalcular partes ya modificadas y, una sola vez por ráfaga de
+        -- cambios, volver a recorrer las que antes no superaban su valor base.
+        -- Conservar las colas evita la inanición durante arrastres rápidos.
+        rescanPending=true
+        for part in pairs(V.changed) do V.queueMaterial(part) end
     end
     batch()
     V.drawMaterialCounts()
@@ -161,7 +173,7 @@ local function purge(t)
     for k in pairs(t) do release(t,k) end
 end
 function V.clear()
-    enabled=false;signature=nil
+    enabled=false;signature=nil;rescanPending=false
     resetQueue()
     for part in pairs(V.changed) do V.restoreMaterial(part) end
     purge(effects);purge(outlines)
@@ -228,6 +240,11 @@ local function update(dt)
     if not s or R.closed then return end
     performance(dt,s)
     if #work>0 or #stream>0 or (not enabled and next(V.changed)) then batch() end
+    -- Los cambios de intensidad se consolidan tras acabar el lote actual.
+    if enabled and rescanPending and #work==0 and #stream==0 then
+        rescanPending=false
+        push(workspace:GetChildren())
+    end
     counts=counts+dt
     if dirty and counts>.2 then V.drawMaterialCounts();counts=0;dirty=false end
     local cam=S.active and S.cam

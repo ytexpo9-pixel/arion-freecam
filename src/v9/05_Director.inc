@@ -133,7 +133,7 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v9.0.2-rc3] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v9.0.4-rc5] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(Camera.bind)
     if not runOK then
         notice("No se pudo iniciar: "..tostring(runErr))

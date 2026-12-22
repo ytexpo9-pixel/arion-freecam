@@ -62,7 +62,7 @@ local nodes={}
 local function new(k)
  local n={ClassName=k,Visible=true,Enabled=true,AbsoluteSize=vec(360,720),AbsolutePosition=vec(0,0),
  BackgroundTransparency=0,TextTransparency=0,Transparency=0,CanvasPosition=vec(0,0)}
- for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
+ for key in ("Activated InputBegan InputEnded InputChanged Destroying DescendantAdded DescendantRemoving ChildAdded ChildRemoved AncestryChanged RenderStepped CharacterRemoving CharacterAdded CharacterAppearanceLoaded PlayerAdded PlayerRemoving WindowFocusReleased Heartbeat Died"):gmatch("%S+") do n[key]=signal() end
  function n:IsA(c)return c==k or c=="BasePart" and k=="Part" end
  function n:GetChildren() local a={} for _,v in ipairs(nodes) do if v.Parent==self then table.insert(a,v) end end return a end
  function n:FindFirstChildOfClass(c)for _,v in ipairs(self:GetChildren())do if v:IsA(c) then return v end end end
@@ -134,17 +134,17 @@ local function undo()V.travel(false)end
 local function redo()V.travel(true)end
 local count=0
 local function check(v,msg)assert(v,msg);count=count+1;print("OK",msg)end
-tap('people');pump()
+tap('shading');pump()
 check(part.Reflectance>.12 and part.Material==Enum.Material.Plastic and part.Color.X==20,'material')
 part.Reflectance=.1
-tap('people');pump()
+tap('shading');pump()
 check(part.Reflectance==.1,'external changes')
 cam.start()
-V.settings.vignette=true;V.settings.ultraVision=true;V.settings.dof=true;V.settings.autoFocus=false
+V.settings.ultraVision=true;V.settings.dof=true;V.settings.autoFocus=false
 part.Name='Head';part.Position=vec(1,2,3)
 player.Name="mock";S.watch=player
 pump()
-check(root:FindFirstChild("ArionVignette"),'vignette')
+check(not root:FindFirstChild("ArionVignette"),'no vignette')
 check(services.Lighting:FindFirstChild("ArionFocus"),'focus')
 check(workspace:FindFirstChild("ArionEdge"),'outline')
 for i=1,85 do run.Heartbeat:fire(.06) end

@@ -75,7 +75,7 @@ end)
 -- Gesto exclusivo: el dedo debe comenzar ENCIMA de la perilla.
 -- Los cambios son relativos al inicio, sin saltos al tocar ni capturas ajenas.
 local function beginFloatingFov(i)
-    if pointer.slider or pointer.drag or pointer.zoom then return end
+    if pointer.slider or pointer.drag or pointer.zoom or pointer.pageScroll then return end
     if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
     local start=vec(i)
     local a,b=fovKnob.AbsolutePosition,fovKnob.AbsoluteSize

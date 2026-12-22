@@ -76,10 +76,15 @@ local resetPanel=row(pages.UI,"ResetAll","RESET GENERAL",80)
 local undoPanel=row(pages.UI,"UndoAll","DESHACER",90)
 local function layout()
     local size=rootSize(root)
-    local width=math.min(306,size.X-16)
-    local height=math.min(488,size.Y-12)
+    -- Mantener al menos 300 px de espacio virtual interno: una altura real
+    -- menor usa UIScale para que el contenido nunca invada el pie del panel.
+    local scale=math.min(1,math.max(.45,(size.Y-12)/300),math.max(.45,(size.X-16)/306))
+    menuScale.Scale=scale
+    local width=math.min(306,(size.X-16)/scale)
+    local height=math.min(488,(size.Y-12)/scale)
     menu.Size=px(width,height)
-    -- En pantallas estrechas deja el dock rapido libre en el borde derecho.
+    -- Reubicar el panel si sus dimensiones reales cambiaron por rotacion.
+    -- En pantallas estrechas deja el espacio visible para el launcher.
     if size.X<650 and menu.Position.X.Scale==0 and menu.Position.X.Offset==69 then
         menu.Position=px(8,11)
     end

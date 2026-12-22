@@ -1,4 +1,4 @@
--- ARION FREECAM v9.0.2-rc3 | Cámara Pro · Dron urbano
+-- ARION FREECAM v9.0.4-rc5 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, control CINE adaptable, Shading general y luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v9.0.2-rc3] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v9.0.4-rc5] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v9.0.2-rc3] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v9.0.4-rc5] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v9.0.2-rc3] "..tostring(err)) end
+        if not ok then warn("[Arion v9.0.4-rc5] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -128,8 +128,10 @@ local function rootSize(root)
 end
 local function clampPosition(root,obj,p)
     local s=rootSize(root)
-    local w=s.X*obj.Size.X.Scale+obj.Size.X.Offset
-    local h=s.Y*obj.Size.Y.Scale+obj.Size.Y.Offset
+    local scaling=obj:FindFirstChildOfClass("UIScale")
+    local factor=scaling and scaling.Scale or 1
+    local w=(s.X*obj.Size.X.Scale+obj.Size.X.Offset)*factor
+    local h=(s.Y*obj.Size.Y.Scale+obj.Size.Y.Offset)*factor
     obj.Position=px(math.clamp(p.X,0,math.max(0,s.X-w)),
         math.clamp(p.Y,0,math.max(0,s.Y-h)))
 end
