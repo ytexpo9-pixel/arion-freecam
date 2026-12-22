@@ -167,56 +167,6 @@ function V.clear()
     purge(effects);purge(outlines)
 end
 
--- Viñeta sin descargas. Gradientes simétricos y diagonales con centro transparente.
-local layers={}
-local radius,soft,amount,lastZ
-local function shade(s,cam,dist,dt,point)
-    if not effects.shade then
-        effects.shade=make("Frame",root,{Name="ArionVignette",Size=dim(1,0,1,0),
-            BackgroundTransparency=1,Active=false,ZIndex=1})
-        layers={};radius=nil;amount=0;lastZ=nil
-        for i,angle in ipairs({0,90,45,135}) do
-            local plane=make("Frame",effects.shade,{Size=dim(1,0,1,0),BorderSizePixel=0,
-                BackgroundColor3=rgb(0,0,0),BackgroundTransparency=1,Active=false,ZIndex=1})
-            layers[i]={plane=plane,gradient=make("UIGradient",plane,{Rotation=angle,Offset=Vector2.zero})}
-        end
-    end
-    if radius~=s.vignetteRadius or soft~=s.vignetteSoft then
-        radius=s.vignetteRadius;soft=s.vignetteSoft
-        local width=.48-.24*radius
-        local key=NumberSequenceKeypoint.new
-        local middle=.5+.33*soft
-        local seq=NumberSequence.new({key(0,0),key(width*.5,middle),key(width,1),
-            key(1-width,1),key(1-width*.5,middle),key(1,0)})
-        for _,v in ipairs(layers) do v.gradient.Transparency=seq end
-    end
-    local style=s.lensShade
-    local z=math.clamp((90-cam.FieldOfView)/65,0,1)
-    local near=dist and math.clamp((36-dist)/32,0,1) or 0
-    local speed=math.min(1,math.abs(z-(lastZ or z))/math.max(dt,.001))
-    lastZ=z
-    local gain=style==1 and .62 or style==3 and 1.12 or .85
-    if style>=4 then gain=.44+.74*(z+near-z*near)+(style==6 and .2*speed or 0) end
-    local target=math.min(.8,s.vignettePower*gain)
-    local alpha=1-math.exp(-6*dt)
-    if math.abs(target-amount)>.001 then amount=amount+(target-amount)*alpha end
-    local x,y=0,0
-    if style==5 and point then
-        local p,inView=cam:WorldToViewportPoint(point)
-        if inView then
-            x=math.clamp(p.X/math.max(cam.ViewportSize.X,1)-.5,-.09,.09)
-            y=math.clamp(p.Y/math.max(cam.ViewportSize.Y,1)-.5,-.09,.09)
-        end
-    end
-    for i,v in ipairs(layers) do
-        local weight=i<=2 and (style==2 and .08 or .56) or (style==2 and 1 or .48)
-        local value=1-weight*amount
-        if math.abs(v.plane.BackgroundTransparency-value)>.0005 then v.plane.BackgroundTransparency=value end
-        local off=v.gradient.Offset
-        local offset=Vector2.new(x,y)
-        if (offset-off).Magnitude>.0005 then v.gradient.Offset=off:Lerp(offset,alpha) end
-    end
-end
 local looks={{.04,.02,.35},{.08,-.035,.51},{.11,.05,.67},{.12,.11,.95}}
 local function vision(s,cam,primary)
     local preset=looks[s.visionLook]
@@ -281,7 +231,7 @@ local function update(dt)
     counts=counts+dt
     if dirty and counts>.2 then V.drawMaterialCounts();counts=0;dirty=false end
     local cam=S.active and S.cam
-    if not cam or cam~=workspace.CurrentCamera or not (s.vignette or s.dof or s.ultraVision) then
+    if not cam or cam~=workspace.CurrentCamera or not (s.dof or s.ultraVision) then
         purge(effects);purge(outlines);V.currentFocusDistance=nil;tickVision=0
         return
     end
@@ -295,7 +245,6 @@ local function update(dt)
     end
     local dist=point and (point-cam.CFrame.Position).Magnitude
     V.currentFocusDistance=dist
-    if s.vignette then shade(s,cam,dist,dt,point) else release(effects,"shade") end
     if s.dof and (not s.autoFocus or dist) then
         local goal=math.clamp(s.autoFocus and dist or s.focusDistance,.1,500)
         local dof=effects.dof or make("DepthOfFieldEffect",Lighting,{Name="ArionFocus",FocusDistance=goal})
