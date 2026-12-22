@@ -74,7 +74,6 @@ end
 
 local resetPanel=row(pages.UI,"ResetAll","RESET GENERAL",80)
 local undoPanel=row(pages.UI,"UndoAll","DESHACER",90)
-S.quickFolded=false
 local function layout()
     local size=rootSize(root)
     local width=math.min(306,size.X-16)
@@ -106,7 +105,7 @@ local function layout()
     local portrait=size.X<520 and size.Y>size.X
     fovOverlay.Size=px(math.clamp(size.X-280,150,340),44)
     fovOverlay.Position=dim(.5,0,1,portrait and -145 or -16)
-    bound(launcher);bound(menu);bound(quick);bound(cine)
+    bound(launcher);bound(menu);bound(cine)
 end
 local function modeName()
     return ({"Completa","Minima","Invisible"})[S.mode]
@@ -117,14 +116,7 @@ refreshUI=function()
     local minimal=S.mode==2
     launcher.Visible=not invisible
     menu.Visible=S.panelOpen and not invisible
-    quick.Visible=not invisible and S.quickEnabled
-    -- FOV permanece al borde y no tapa los botones de cierre del panel en movil.
-    qFov.Visible=not invisible and S.quickEnabled and (not S.panelOpen or rootSize(root).X>=620)
     fovOverlay.Visible=not invisible and S.fovOverlayOpen and not S.panelOpen
-    quick.Size=px(64,S.quickFolded and 113 or 303)
-    for _,b in ipairs({qCinema,qSmooth,qReset,qUndo}) do b.Visible=not S.quickFolded end
-    qMinimize.Position=px(5,S.quickFolded and 80 or 269)
-    qMinimize.Text=S.quickFolded and "+" or "-"
     recover.Visible=invisible
     local small=rootSize(root).X<620
     cine.Visible=S.active and S.zoom and S.cinePanelOpen and not invisible and (not S.panelOpen or not small)
@@ -134,25 +126,12 @@ refreshUI=function()
     fadeTree(pad,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
     fadeTree(up,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
     fadeTree(down,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
-    fadeTree(quick,S.quickOpacity)
-    fadeTree(qFov,S.quickOpacity)
     fadeTree(fovOverlay,S.quickOpacity)
     fadeTree(cine,S.cineOpacity)
     fovKnob.Position=UDim2.fromScale(fovSlider.value,.5)
-    qFov.BackgroundColor3=S.fovOverlayOpen and C.on or C.focus
     local enabled=S.active
-    qPower.Text=enabled and "CAM ON" or "CAM OFF"
-    qPower.BackgroundColor3=enabled and C.on or C.off
     menuPower.Text=enabled and "CAMARA ACTIVADA" or "CAMARA APAGADA"
     menuPower.BackgroundColor3=enabled and C.on or C.off
-    qCinema.Text=S.zoom and "CINE ON" or "CINE"
-    qCinema.BackgroundColor3=S.zoom and C.on or C.button
-    qSmooth.Text=S.smooth and "SUAVE" or "SECO"
-    qSmooth.BackgroundColor3=S.smooth and C.focus or C.button
-    qUndo.Text="UNDO"
-    qUndo.TextSize=12
-    qUndo.BackgroundColor3=V.backup and C.on or C.elevated
-    qUndo.TextTransparency=V.backup and 0 or .6
     cinemaToggle.Text=S.zoom and "Cine: ON  /  desactivar" or "Cine: OFF  /  activar"
     cinemaShow.Text=S.cinePanelOpen and "Panel flotante: VISIBLE" or "Panel flotante: OCULTO"
     smoothToggle.Text=S.smooth and "Suavizado: ON" or "Suavizado: OFF"
@@ -161,7 +140,6 @@ refreshUI=function()
     aimButton.Text=({"Apuntar: Torso","Apuntar: Cabeza","Apuntar: Torso bajo"})[S.aim]
     hudButton.Text=S.otherHUD and "Mostrar interfaces del juego" or "Ocultar interfaces del juego"
     modeButton.Text="Interfaz: "..modeName()
-    quickButton.Text=S.quickEnabled and "Barra rapida: ON" or "Barra rapida: OFF"
     undoPanel.Text=#V.past>0 and "DESHACER" or "DESHACER (sin registro)"
     for key,page in pairs(pages) do page.Visible=(S.tab==key) end
     pageScrollZone.Visible=menu.Visible
