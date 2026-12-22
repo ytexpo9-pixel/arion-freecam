@@ -1,29 +1,24 @@
-Arion Cam 9.0.0 RC1 | Revisión técnica
-Base arion-v8 18170412c94d091480200938f79156447bd0a12a
-Respaldo backup/pre-camara-pro-2026-12-21
-Desarrollo arion-v9-rc1
-Reversión. Cerrar con X y volver al LocalScript de la base o la rama de respaldo. El archivo v8 sigue independiente.
+Arion Cam 9.0.2 RC3 | Verificación de código y casos pendientes
+Rama: arion-v9-rc3-general-shading-fov
+Origen: arion-v9-rc2-shading-cleanui; main intacta.
+Comprobaciones estáticas y de reconstrucción realizadas sobre los 13 fragmentos y el script autónomo.
 
-Compilación y pruebas desde la raíz
+Objetivos RC3:
+1. Sin selectores Vidrio/Aceite/Caramelo, con Shading general único.
+2. Aspecto local del Shading en bloques y todos los avatares cargados, incluidas reapariciones.
+3. FOV (menú y flotante) solamente cuando el gesto se inicia en la perilla.
+4. Zoom CINE protegido con el mismo gesto de inicio.
+5. Joystick y panel cinematográfico adaptados a pantallas pequeñas.
+6. Importación de perfiles previos en fichero nuevo sin sobrescritura.
+
+Comandos previstos desde la raíz:
 python3 src/v9/build.py --check
-texlua tests/v9/mock.lua Arion_Freecam.lua
-texlua tests/v9/lmock.lua Arion_Freecam.lua
-texlua tests/v9/gmock.lua Arion_Freecam.lua
-texlua tests/v9/test_motion.lua Arion_Freecam.lua
 
-La fuente se divide en 13 fragmentos Luau ordenados que comparten ámbito. Ejecutar python3 src/v9/build.py para reconstruir tras editarlos. El artefacto autocontenido sirve también de fuente del LocalScript. Los archivos históricos fuera de v9 pueden corresponder a otras versiones.
+Pruebas en cliente AÚN PENDIENTES:
+- Avatar R6/R15 propio y 2-3 avatares remotos, con SurfaceAppearance, accesorios y layered clothing.
+- Shading general ON/OFF, control de brillo y comprobación de conservación de Color/Material/Texture.
+- Mantener FOV sin mover, deslizar dedo desde fuera sobre perilla, arrastrar solo desde perilla, multitoque simultáneo.
+- Girar pantalla, modos horizontal y vertical en Android, resolución 360x800, 800x360 y alturas pequeñas.
+- Gestión de cámara después de morir, modo CINE y reejecuciones; monitorizar rendimiento.
 
-Resultados simulados con texlua
-- Integración, perfiles, historial, ocultación, gestos básicos, cambio de cámara, muerte y reaparición. 75 comprobaciones correctas en mock.lua.
-- Lifecycle y Director. 11 comprobaciones adicionales en lmock.lua, incluidos 20 ciclos, cámara ausente, reparación del sujeto, control externo previo y liberación.
-- Effects. 8 comprobaciones en gmock.lua sobre reflejos, restauración, viñeta, foco, contornos y degradación adaptativa.
-- Motion. Pruebas de curva, director y cancelación a intervalos simulados de 15, 30, 60 y 120 FPS.
-Las baterías se solapan. El simulador simplifica orientación, planificación de eventos, JSON y entrada. No mide FPS reales ni certifica el compilador de Luau.
-
-Pruebas pendientes en Studio, Android y PC
-1. Usar un lugar autorizado con R6 y R15. Morir durante manual, Lock, seguimiento y ruta. Probar sustitución de cámara y aparición tardía del Humanoid. Comprobar continuidad y salida al avatar correcto.
-2. Comparar un controlador propio de prueba antes y después del director. Alternar prioridad, salir durante el respawn, reejecutar y cerrar. Registrar saltos y cualquier conflicto de escritura.
-3. Probar dos dedos, giros de pantalla, chat, cortes de foco, áreas seguras, doble toque y P1–P4 invisibles. Revisar solapamientos con otras interfaces.
-4. Recorrer una órbita, ruta cerrada y zonas con streaming. Verificar colores, viñeta, objetivos perdidos, oclusión y recuperación de objetos.
-5. Comparar 30 minutos con v8 en la misma escena y equipo. Medir FPS, p95, p99, memoria, latencia y conexiones con efectos y sin ellos. El objetivo de regresión inferior al 5 % sigue sin medir.
-6. Confirmar carga del cliente externo si se utiliza. No se ejecutó el cargador remoto.
+NOTA: los resultados anteriores de pruebas simuladas de RC1 no demuestran que RC3 funcione en Roblox real ni sustituyen las pruebas táctiles.
