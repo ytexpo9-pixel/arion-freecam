@@ -24,4 +24,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v9.0.0-rc1] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v9.0.1-rc2] GUI montada en: "..tostring(gui.Parent))
