@@ -203,22 +203,7 @@ local launcher=button(root,"ArionLauncher","AR",px(48,48),px(12,13),37,C.bg)
 launcher:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
 make("UIStroke",launcher,{Color=C.accent,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 launcher.TextSize=17
-local quick=panel(root,"QuickDock",px(64,303),dim(1,-72,0,12),C.surface,31,11)
-make("UIStroke",quick,{Color=C.line,Thickness=1,Transparency=.46})
-local qHandle=text(quick,"QuickDrag","MOVER",px(56,25),px(5,4),33,10,true)
-qHandle.Active=true
-local qPower=button(quick,"QuickPower","CAM",px(54,42),px(5,34),33,C.off)
-local qCinema=button(quick,"QuickCinema","CINE",px(54,42),px(5,81),33)
-local qSmooth=button(quick,"QuickSmooth","SUAVE",px(54,42),px(5,128),33)
-local qReset=button(quick,"QuickReset","RESET",px(54,42),px(5,175),33,C.off)
-local qUndo=button(quick,"QuickUndo","UNDO",px(54,42),px(5,222),33)
-local qMinimize=button(quick,"QuickFold","-",px(54,26),px(5,269),33)
--- Acceso FOV exterior, sin cambiar posiciones ni tamano del dock existente.
-local qFov=button(root,"QuickFOV","FOV",px(60,42),dim(1,-138,0,12),36,C.focus)
-qFov.TextSize=13
-
--- Solo una barra visible: sin tarjeta, titulo ni boton de cierre.
--- El boton FOV del dock es el unico interruptor; su aspecto no cambia.
+-- Barra rápida retirada: todos los controles permanecen en el menú principal.
 local fovOverlay=make("Frame",root,{Name="FOVFloating",Size=px(320,44),
     Position=dim(.5,0,1,-16),BackgroundTransparency=1,BorderSizePixel=0,
     Visible=false,Active=true,ZIndex=43})
@@ -567,13 +552,9 @@ local clearWatch=row(pages.PLAYERS,"StopWatching","Dejar de seguir jugador",50)
 section(pages.UI,"INTERFAZ Y ACCESO RAPIDO",1)
 local modeButton=row(pages.UI,"VisualMode","Interfaz: Completa",10)
 local hudButton=row(pages.UI,"HideOtherGUI","Ocultar interfaces del juego",20)
-local quickButton=row(pages.UI,"QuickEnabled","Barra rapida: ON",30)
 local controlOpacitySlider=makeSlider(pages.UI,"ControlOpacity",40,.68,
     function(v) return string.format("Opacidad tactil  /  %d%%",math.floor(v*100+.5)) end,
     function(v) S.controlsOpacity=v end)
-local quickOpacitySlider=makeSlider(pages.UI,"QuickOpacity",50,.9,
-    function(v) return string.format("Opacidad barra rapida  /  %d%%",math.floor(v*100+.5)) end,
-    function(v) S.quickOpacity=v end)
 local cineOpacitySlider=makeSlider(pages.UI,"CineOpacity",60,.88,
     function(v) return string.format("Opacidad panel CINE  /  %d%%",math.floor(v*100+.5)) end,
     function(v) S.cineOpacity=v end)
@@ -1145,7 +1126,6 @@ end
 
 local resetPanel=row(pages.UI,"ResetAll","RESET GENERAL",80)
 local undoPanel=row(pages.UI,"UndoAll","DESHACER",90)
-S.quickFolded=false
 local function layout()
     local size=rootSize(root)
     local width=math.min(306,size.X-16)
@@ -1177,7 +1157,7 @@ local function layout()
     local portrait=size.X<520 and size.Y>size.X
     fovOverlay.Size=px(math.clamp(size.X-280,150,340),44)
     fovOverlay.Position=dim(.5,0,1,portrait and -145 or -16)
-    bound(launcher);bound(menu);bound(quick);bound(cine)
+    bound(launcher);bound(menu);bound(cine)
 end
 local function modeName()
     return ({"Completa","Minima","Invisible"})[S.mode]
@@ -1188,14 +1168,7 @@ refreshUI=function()
     local minimal=S.mode==2
     launcher.Visible=not invisible
     menu.Visible=S.panelOpen and not invisible
-    quick.Visible=not invisible and S.quickEnabled
-    -- FOV permanece al borde y no tapa los botones de cierre del panel en movil.
-    qFov.Visible=not invisible and S.quickEnabled and (not S.panelOpen or rootSize(root).X>=620)
     fovOverlay.Visible=not invisible and S.fovOverlayOpen and not S.panelOpen
-    quick.Size=px(64,S.quickFolded and 113 or 303)
-    for _,b in ipairs({qCinema,qSmooth,qReset,qUndo}) do b.Visible=not S.quickFolded end
-    qMinimize.Position=px(5,S.quickFolded and 80 or 269)
-    qMinimize.Text=S.quickFolded and "+" or "-"
     recover.Visible=invisible
     local small=rootSize(root).X<620
     cine.Visible=S.active and S.zoom and S.cinePanelOpen and not invisible and (not S.panelOpen or not small)
@@ -1205,25 +1178,12 @@ refreshUI=function()
     fadeTree(pad,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
     fadeTree(up,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
     fadeTree(down,invisible and 0 or (minimal and math.min(S.controlsOpacity,.30) or S.controlsOpacity))
-    fadeTree(quick,S.quickOpacity)
-    fadeTree(qFov,S.quickOpacity)
     fadeTree(fovOverlay,S.quickOpacity)
     fadeTree(cine,S.cineOpacity)
     fovKnob.Position=UDim2.fromScale(fovSlider.value,.5)
-    qFov.BackgroundColor3=S.fovOverlayOpen and C.on or C.focus
     local enabled=S.active
-    qPower.Text=enabled and "CAM ON" or "CAM OFF"
-    qPower.BackgroundColor3=enabled and C.on or C.off
     menuPower.Text=enabled and "CAMARA ACTIVADA" or "CAMARA APAGADA"
     menuPower.BackgroundColor3=enabled and C.on or C.off
-    qCinema.Text=S.zoom and "CINE ON" or "CINE"
-    qCinema.BackgroundColor3=S.zoom and C.on or C.button
-    qSmooth.Text=S.smooth and "SUAVE" or "SECO"
-    qSmooth.BackgroundColor3=S.smooth and C.focus or C.button
-    qUndo.Text="UNDO"
-    qUndo.TextSize=12
-    qUndo.BackgroundColor3=V.backup and C.on or C.elevated
-    qUndo.TextTransparency=V.backup and 0 or .6
     cinemaToggle.Text=S.zoom and "Cine: ON  /  desactivar" or "Cine: OFF  /  activar"
     cinemaShow.Text=S.cinePanelOpen and "Panel flotante: VISIBLE" or "Panel flotante: OCULTO"
     smoothToggle.Text=S.smooth and "Suavizado: ON" or "Suavizado: OFF"
@@ -1232,7 +1192,6 @@ refreshUI=function()
     aimButton.Text=({"Apuntar: Torso","Apuntar: Cabeza","Apuntar: Torso bajo"})[S.aim]
     hudButton.Text=S.otherHUD and "Mostrar interfaces del juego" or "Ocultar interfaces del juego"
     modeButton.Text="Interfaz: "..modeName()
-    quickButton.Text=S.quickEnabled and "Barra rapida: ON" or "Barra rapida: OFF"
     undoPanel.Text=#V.past>0 and "DESHACER" or "DESHACER (sin registro)"
     for key,page in pairs(pages) do page.Visible=(S.tab==key) end
     pageScrollZone.Visible=menu.Visible
@@ -1276,15 +1235,15 @@ end
 
 -- VII. RESET INTEGRAL: captura antes de detener y deshacer simetrico.
 local snapFields={"drone","profile","screen","panelOpen","fovOverlayOpen","speed","sensitivity","smooth","smoothStrength","baseFov",
-    "controlsOpacity","quickOpacity","cineOpacity","light","darkness",
+    "controlsOpacity","cineOpacity","light","darkness",
     "aim","locked","target","watch","offset","zoom","zoomValue",
-    "mode","tab","quickEnabled","quickFolded","cinePanelOpen",
+    "mode","tab","cinePanelOpen",
     "otherHUD","active","pos","pitch","yaw"}
 local function captureSnapshot()
     local shot={sliderValues={},sliderOpen={},pickerOpen=picker.Visible,
         searchText=search.Text,lightBase=copy(S.lightBase),
         positions={launcher=launcher.Position,menu=menu.Position,
-            quick=quick.Position,cine=cine.Position}}
+            cine=cine.Position}}
     for _,field in ipairs(snapFields) do shot[field]=S[field] end
     for _,item in ipairs(sliders) do
         shot.sliderValues[item.name]=item.value
@@ -1427,17 +1386,16 @@ local function resetAll()
     restoreLighting()
     S.speed=24;S.sensitivity=.005;S.smooth=true;S.smoothStrength=16
     S.baseFov=70;S.light=0;S.darkness=0
-    S.controlsOpacity=.68;S.quickOpacity=.9;S.cineOpacity=.88
+    S.controlsOpacity=.68;S.cineOpacity=.88
     S.aim=1;S.locked=false;S.target=nil;S.watch=nil
     S.offset=Vector3.new(0,3,12);S.zoom=false;setZoom(.5)
     -- RESET cambia ajustes, no debe desplegar el panel si estaba cerrado.
-    S.mode=1;S.tab="HOME";S.quickEnabled=false
-    S.quickFolded=false;S.cinePanelOpen=true;picker.Visible=false
+    S.mode=1;S.tab="HOME"
+    S.cinePanelOpen=true;picker.Visible=false
     search.Text=""
     clearSliders()
     launcher.Position=px(12,13)
     menu.Position=px(69,11)
-    quick.Position=dim(1,-72,0,12)
     cine.Position=dim(1,-276,0,60)
     layout();refreshRoster();refreshUI()
     notice("Reset completo. UNDO restaura la sesion anterior")
@@ -1489,7 +1447,6 @@ function V.restore(shot)
     setZoom(shot.zoomValue)
     launcher.Position=shot.positions.launcher
     menu.Position=shot.positions.menu
-    quick.Position=shot.positions.quick
     cine.Position=shot.positions.cine
     layout()
     refreshRoster()
@@ -1512,8 +1469,10 @@ end
 -- Crystal: reflejo limitado. No cambiar Material (afecta al rozamiento),
 -- variantes, texturas, propiedades físicas ni el color de las piezas.
 do
-V.finishes={{name="Vidrio",reflection=.46},{name="Aceite",reflection=.30},
-    {name="Caramelo",reflection=.21}}
+-- Los bloques conservan brillo pero con menor reflejo del ambiente azulado.
+-- Los personajes usan un perfil separado, neutro y muy suave.
+V.finishes={{name="Vidrio",reflection=.26,people=.045},{name="Aceite",reflection=.20,people=.035},
+    {name="Caramelo",reflection=.15,people=.025}}
 V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
@@ -1550,8 +1509,11 @@ function V.applyMaterial(part)
     if data and part.Reflectance~=data.last then return end -- el juego retomó el control
     if data and group~=data.group then V.restoreMaterial(part);data=nil end
     local base=data and data.base or part.Reflectance
-    local factor=group=="people" and 1.3 or 1
-    local value=math.max(base,V.finishes[s[group.."Finish"]].reflection*power*factor)
+    local style=V.finishes[s[group.."Finish"]]
+    -- Un exceso de reflectancia blanquea la piel y tiñe la ropa del cielo.
+    -- Nunca sobreescribimos Material, Color ni texturas; la base original se respeta.
+    local amount=group=="people" and style.people or style.reflection
+    local value=math.max(base,amount*power)
     if value==base then V.restoreMaterial(part);return end
     if part.Reflectance~=value then part.Reflectance=value end
     if not data then
@@ -1627,13 +1589,23 @@ function V.sync()
     enabled=(s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0)
     if enabled then
         push(workspace:GetChildren())
-        local subject=(S.locked and S.target) or S.watch or player
-        if subject.Character then push(subject.Character:GetChildren()) end
+        -- Prioridad a TODOS los avatares, no sólo al jugador local/objetivo.
+        for _,other in ipairs(Players:GetPlayers()) do
+            if other.Character then push(other.Character:GetChildren()) end
+        end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
     end
     batch()
     V.drawMaterialCounts()
 end
+-- Actualizaciones por respawn y por nuevos jugadores; DescendantAdded cubre accesorios.
+local function watchCharacter(other)
+    add(other.CharacterAdded,function(character)
+        if enabled then push(character:GetChildren()) end
+    end)
+end
+for _,other in ipairs(Players:GetPlayers()) do watchCharacter(other) end
+add(Players.PlayerAdded,watchCharacter)
 add(workspace.DescendantAdded,function(item)
     if not enabled then return end
     if item:IsA("Humanoid") and item.Parent then V.queueMaterial(item.Parent)
@@ -1913,11 +1885,8 @@ end
 -- V9 / Controles de toma. Los atajos no abren el panel ni cambian la visibilidad.
 switch("MOVE","manualAvoid","Evitar obstáculos en libre",56)
 switch("UI","lateCamera","Compatibilidad · cámara tardía",31)
-switch("UI","liveKeys","Atajos de toma",32)
 switch("UI","reduceMotion","Reducir movimiento",33)
 switch("UI","rainbow","RGB · aro AR",34)
-slider("UI","liveY","Altura de atajos",37,0,1,100)
-slider("UI","liveSize","Escala rápida",35,1,1.3,100)
 switch("CINE","wide","Gran angular",75)
 switch("CINE","dolly","Dolly zoom · Lock",76)
 switch("CINE","breath","Respiración de lente",77)
@@ -1955,102 +1924,6 @@ function V.lensFov(fov,dt)
     fov=math.clamp(fov,5,120)
     V.fovOut=(V.fovOut or fov)+(fov-(V.fovOut or fov))*(1-math.exp(-12*dt))
     return V.fovOut
-end
-function V.quickUse(i)
-    if not S.active then return end
-    if i<=4 then
-        local p=V.profiles[i]
-        if p then apply(p.name,p.data,true) end
-    elseif i==5 then
-        local start=table.find(roster,S.target) or 0
-        for j=1,#roster do
-            local candidate=roster[(start+j-1)%#roster+1]
-            if torso(candidate) then
-                V.cancelMotion()
-                S.watch=nil
-                S.target=candidate
-                S.locked=true
-                pick.Text="Objetivo: @"..candidate.Name
-                break
-            end
-        end
-    else
-        S.locked=false
-        S.watch=nil
-        V.cancelMotion()
-    end
-    refreshUI()
-end
-do
-    local buttons={}
-    local keymap={One=1,Two=2,Three=3,Four=4,L=5,K=6}
-    local ring=launcher:FindFirstChildOfClass("UIStroke")
-    local timer=0
-    local lastColor=false
-    add(Run.Heartbeat,function(dt)
-        timer=timer+dt
-        if timer<.066 then return end
-        timer=0
-        if S.mode==1 and S.panelOpen and V.settings.rainbow and not V.settings.reduceMotion and V.quality~=0 and Color3.fromHSV then
-            ring.Color=Color3.fromHSV(os.clock()%5/5,.58,1)
-            lastColor=true
-        elseif lastColor then ring.Color=C.accent;lastColor=false end
-    end)
-    function V.liveLayout()
-        local clean=S.mode==3
-        local size=rootSize(root)
-        local span=math.clamp(math.floor((size.X-12)/6),46,math.floor(V.settings.liveSize*50))
-        local y=size.X<6*span+156 and 80 or 8
-        y=y+math.floor(math.max(0,size.Y-y-span-140)*V.settings.liveY)
-        for i,b in ipairs(buttons) do
-            b.Visible=S.active and V.settings.liveKeys and not S.panelOpen
-            b.Size=px(span-2,span-2)
-            b.Position=dim(.5,(i-4)*span,0,y)
-            b.Active=b.Visible
-            b.BackgroundColor3=(i==5 and S.locked or i<=4 and V.profiles[i] and V.profiles[i].name==S.profile) and C.on or C.bg
-            fadeTree(b,clean and 0 or V.profiles[i]==nil and i<=4 and .35 or S.quickOpacity)
-        end
-    end
-    for i,title in ipairs({"P1","P2","P3","P4","◎","×"}) do
-        local idx=i
-        local b=button(root,"Live"..i,title,px(46,46),px(0,0),36,C.bg)
-        b:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
-        b.TextSize=i>4 and 22 or 14
-        buttons[i]=b
-        local gesture
-        add(UIS.WindowFocusReleased,function() gesture=nil end)
-        add(b.InputBegan,function(input)
-            if input.UserInputType==Input.Touch and (not gesture or gesture.done) then
-                gesture={id=input,at=vec(input),time=os.clock()}
-            end
-        end)
-        add(UIS.InputChanged,function(input)
-            if gesture and not gesture.done and gesture.id==input and (vec(input)-gesture.at).Magnitude>10 then gesture.cancel=true end
-        end)
-        add(UIS.InputEnded,function(input)
-            if gesture and gesture.id==input then
-                local current=gesture
-                current.cancel=current.cancel or input.UserInputState==Enum.UserInputState.Cancel
-                current.done=true
-            end
-        end)
-        add(b.Activated,safe(function(input)
-            if input and input.UserInputType==Input.Touch and gesture then
-                if gesture.id~=input or gesture.cancel or (vec(input)-gesture.at).Magnitude>10 then return end
-                if os.clock()-gesture.time>.55 then
-                    if idx==5 then V.act(function() V.quickUse(6) end,"Release") end
-                    return
-                end
-            end
-            V.pulse(b)
-            V.act(function() V.quickUse(idx) end,b.Name)
-        end))
-    end
-    add(UIS.InputBegan,function(input,processed)
-        if processed or not S.active or not V.settings.liveKeys or UIS:GetFocusedTextBox() then return end
-        local idx=input.KeyCode and keymap[input.KeyCode.Name]
-        if idx then V.act(function() V.quickUse(idx) end,"Live"..idx) end
-    end)
 end
 control("HOME","Pro","Cámara Pro",2,function() apply("Cámara Pro") end)
 control("HOME","Drone","Dron urbano",3,function() apply("Dron urbano") end)
@@ -2318,7 +2191,6 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
     end)
 end
 function V.draw()
-    V.liveLayout()
     local s=V.settings
     info.Text=string.format("%s · %d° · %d%%",S.profile,S.baseFov,S.smooth and math.floor((30-S.smoothStrength)/28*100+.5) or 0)
     storage.Text=V.disk and "Mis perfiles · local" or "Mis perfiles · solo sesión"
@@ -2600,22 +2472,14 @@ end)
 -- IX. ENLACES DE LA INTERFAZ Y SUS ACCESOS RAPIDOS.
 startDrag(launcher,launcher,function() openPanel(not S.panelOpen) end)
 startDrag(header,menu,nil)
-startDrag(qHandle,quick,nil)
 startDrag(cineHandle,cine,nil)
 tap(mini,function() openPanel(false) end)
 tap(close,function() if registry.__ArionFreecamV7Stop then registry.__ArionFreecamV7Stop() end end)
 tap(menuPower,toggleCamera)
-tap(qPower,toggleCamera)
-tap(qCinema,toggleCinema)
 tap(cinemaToggle,toggleCinema)
-tap(qSmooth,function() S.smooth=not S.smooth;refreshUI() end)
-tap(qFov,function() S.fovOverlayOpen=not S.fovOverlayOpen;refreshUI() end)
 tap(smoothToggle,function() S.smooth=not S.smooth;refreshUI() end)
-tap(qReset,resetAll)
-tap(qUndo,V.restoreReset)
 tap(resetPanel,resetAll)
 tap(undoPanel,undoStep)
-tap(qMinimize,function() S.quickFolded=not S.quickFolded;refreshUI();layout() end)
 tap(cinemaShow,function() S.cinePanelOpen=not S.cinePanelOpen;refreshUI() end)
 tap(cineClose,function() S.cinePanelOpen=false;refreshUI() end)
 tap(cineZoomMinus,function() setZoom(S.zoomValue-.075) end)
@@ -2634,11 +2498,6 @@ tap(lightReset,function()
 end)
 tap(modeButton,function() setMode(S.mode%3+1) end)
 tap(hudButton,function() hideGameHUD(not S.otherHUD) end)
-tap(quickButton,function()
-    S.quickEnabled=not S.quickEnabled
-    if not S.quickEnabled then S.fovOverlayOpen=false end
-    refreshUI()
-end)
 tap(pick,function()
     picker.Visible=not picker.Visible
     resizeCanvas(pages.PLAYERS,6)
