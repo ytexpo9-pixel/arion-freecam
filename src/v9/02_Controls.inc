@@ -81,16 +81,23 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
             if refreshUI then refreshUI() end
         end
     end
+    local onlyKnob=name=="FieldOfView"
     local function beginSlide(i)
         if pointer.slider or pointer.drag then return end
         if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
             local touch=i.UserInputType==Input.Touch
             local startPoint=vec(i)
+            local initialValue=item.value
             local activated=not touch
             local cancelled=false
             V.begin("slider")
             pointer.slider={input=i,mouse=not touch,
                 update=function(p)
+                    if onlyKnob then
+                        if math.abs(p.X-startPoint.X)<3 then return end
+                        item.set(initialValue+(p.X-startPoint.X)/math.max(1,rail.AbsoluteSize.X),true)
+                        return
+                    end
                     if touch and not activated then
                         local delta=p-startPoint
                         -- Un gesto vertical pertenece a la lista, no al FOV/slider.
@@ -105,17 +112,19 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
                 end,
                 finish=function()
                     -- Un toque sin arrastrar sigue seleccionando el valor.
-                    if not activated and not cancelled then
+                    if not onlyKnob and not activated and not cancelled then
                         item.set((startPoint.X-rail.AbsolutePosition.X)/math.max(1,rail.AbsoluteSize.X),true)
                     end
                 end}
-            if not touch then pointer.slider.update(startPoint) end
+            if not touch and not onlyKnob then pointer.slider.update(startPoint) end
         end
     end
     -- En Roblox el evento del hijo (rail/knob) no siempre llega al contenedor.
-    add(shell.InputBegan,beginSlide)
-    add(rail.InputBegan,beginSlide)
-    add(fill.InputBegan,beginSlide)
+    if not onlyKnob then
+        add(shell.InputBegan,beginSlide)
+        add(rail.InputBegan,beginSlide)
+        add(fill.InputBegan,beginSlide)
+    end
     add(knob.InputBegan,beginSlide)
     tap(trigger,function()
         shell.Visible=not shell.Visible
