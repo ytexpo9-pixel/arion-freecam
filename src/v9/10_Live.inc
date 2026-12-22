@@ -121,24 +121,12 @@ back.Size=dim(.23,-3,0,38);back.Position=dim(.54 ,-5,1,-43)
 nextB.Size=dim(.23,-3,0,38);nextB.Position=dim(.77 ,-5,1,-43)
 back.Text="Deshacer";nextB.Text="Rehacer"
 back.TextSize=11;nextB.TextSize=11
-for i,group in ipairs({"people","blocks"}) do
-    local key=group
-    local order=i*10
-    control("SHADE",key,key=="people" and "Personaje" or "Bloques",order,function()
-        V.settings[key]=not V.settings[key]
-        V.sync();refreshUI()
-    end)
-    control("SHADE",key.."Finish","Vidrio",order+1,function()
-        local option=key.."Finish"
-        V.settings[option]=V.settings[option]%#V.finishes+1
-        V.sync();refreshUI()
-    end)
-    local powerKey=key.."Power"
-    ranges[powerKey]={0,1}
-    makeSlider(pages.SHADE,powerKey,order+2,1,
-        function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
-        function(v) V.settings[powerKey]=v end)
-end
+section(pages.SHADE,"SHADING GENERAL · BLOQUES Y JUGADORES",1)
+switch("SHADE","shading","Shading general",10)
+ranges.shadingPower={0,1}
+makeSlider(pages.SHADE,"shadingPower",11,1,
+    function(v) return string.format("Intensidad general   %d%%",math.floor(v*100+.5)) end,
+    function(v) V.settings.shadingPower=v;V.sync() end)
 do
     local function preset(key,title,values,order)
         labels[key]={title,values}
@@ -245,7 +233,7 @@ local function validate(data,template,parent)
         assert(type(v)==type(template[k]))
         if type(v)=="table" then validate(v,template[k],k)
         elseif type(v)=="number" then
-            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},peopleFinish={1,3},blocksFinish={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
+            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
             assert(v>=r[1] and v<=r[2] and (r[1]~=1 or ranges[k] or v%1==0))
         end
     end
@@ -281,18 +269,20 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
 
             local material=p.data.settings
             if material.gloss~=nil then
-                local finish=material.oil and 2 or material.candy and 3 or 1
-                local strength=material.strength
                 material.people=material.gloss and material.people
                 material.blocks=material.gloss and (material.blocks or material.floor)
-                material.peopleFinish=finish;material.blocksFinish=finish
-                material.peoplePower=strength;material.blocksPower=strength
-                material.gloss=nil;material.oil=nil;material.candy=nil
-                material.floor=nil;material.eco=nil;material.strength=nil
-                p.data.values.strength=nil
-                p.data.values.peoplePower=strength;p.data.values.blocksPower=strength
             end
-            if doc.version==1 then migrate(p.data,template) end
+            local oldPower=material.blocksPower or material.peoplePower or material.strength or 1
+            if material.shading==nil then material.shading=(material.people or material.blocks) and true or false end
+            if material.shadingPower==nil then material.shadingPower=math.clamp(tonumber(oldPower) or 1,0,1) end
+            for _,legacy in ipairs({"people","blocks","peopleFinish","blocksFinish","peoplePower",
+                "blocksPower","gloss","oil","candy","floor","eco","strength"}) do
+                material[legacy]=nil
+            end
+            local values=p.data.values
+            values.shadingPower=values.shadingPower or values.blocksPower or values.peoplePower or 1
+            values.peoplePower=nil;values.blocksPower=nil;values.strength=nil
+            migrate(p.data,template)
             validate(p.data,template)
             end)
             if ok then
@@ -319,9 +309,6 @@ function V.draw()
         b.BackgroundColor3=s[k]==true and C.on or C.button
     end
     V.drawMaterialCounts()
-    for _,key in ipairs({"people","blocks"}) do
-        V.buttons[key.."Finish"].Text="Acabado · "..V.finishes[s[key.."Finish"]].name
-    end
     V.buttons.key.Text="Añadir punto  ·  "..#V.route
     V.buttons.pause.Text=V.play and V.play.paused and "Continuar" or "Pausa"
     V.buttons.release.Text=V.vehicle and ("Soltar · "..V.vehicle.Name) or "Sin objetivo"
