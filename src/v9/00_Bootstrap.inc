@@ -1,6 +1,6 @@
--- ARION FREECAM v9.0.1-rc2 | Cámara Pro · Dron urbano
+-- ARION FREECAM v9.0.2-rc3 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
--- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
+-- Interfaz de pestañas, control CINE adaptable, Shading general y luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
 
 -- I. ARRANQUE SEGURO: conservar la secuencia compatible con Lite v3 / v4B.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v9.0.1-rc2] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v9.0.2-rc3] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v9.0.1-rc2] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v9.0.2-rc3] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v9.0.1-rc2] "..tostring(err)) end
+        if not ok then warn("[Arion v9.0.2-rc3] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
