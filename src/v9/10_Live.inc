@@ -1,11 +1,8 @@
 -- V9 / Controles de toma. Los atajos no abren el panel ni cambian la visibilidad.
 switch("MOVE","manualAvoid","Evitar obstáculos en libre",56)
 switch("UI","lateCamera","Compatibilidad · cámara tardía",31)
-switch("UI","liveKeys","Atajos de toma",32)
 switch("UI","reduceMotion","Reducir movimiento",33)
 switch("UI","rainbow","RGB · aro AR",34)
-slider("UI","liveY","Altura de atajos",37,0,1,100)
-slider("UI","liveSize","Escala rápida",35,1,1.3,100)
 switch("CINE","wide","Gran angular",75)
 switch("CINE","dolly","Dolly zoom · Lock",76)
 switch("CINE","breath","Respiración de lente",77)
@@ -43,102 +40,6 @@ function V.lensFov(fov,dt)
     fov=math.clamp(fov,5,120)
     V.fovOut=(V.fovOut or fov)+(fov-(V.fovOut or fov))*(1-math.exp(-12*dt))
     return V.fovOut
-end
-function V.quickUse(i)
-    if not S.active then return end
-    if i<=4 then
-        local p=V.profiles[i]
-        if p then apply(p.name,p.data,true) end
-    elseif i==5 then
-        local start=table.find(roster,S.target) or 0
-        for j=1,#roster do
-            local candidate=roster[(start+j-1)%#roster+1]
-            if torso(candidate) then
-                V.cancelMotion()
-                S.watch=nil
-                S.target=candidate
-                S.locked=true
-                pick.Text="Objetivo: @"..candidate.Name
-                break
-            end
-        end
-    else
-        S.locked=false
-        S.watch=nil
-        V.cancelMotion()
-    end
-    refreshUI()
-end
-do
-    local buttons={}
-    local keymap={One=1,Two=2,Three=3,Four=4,L=5,K=6}
-    local ring=launcher:FindFirstChildOfClass("UIStroke")
-    local timer=0
-    local lastColor=false
-    add(Run.Heartbeat,function(dt)
-        timer=timer+dt
-        if timer<.066 then return end
-        timer=0
-        if S.mode==1 and S.panelOpen and V.settings.rainbow and not V.settings.reduceMotion and V.quality~=0 and Color3.fromHSV then
-            ring.Color=Color3.fromHSV(os.clock()%5/5,.58,1)
-            lastColor=true
-        elseif lastColor then ring.Color=C.accent;lastColor=false end
-    end)
-    function V.liveLayout()
-        local clean=S.mode==3
-        local size=rootSize(root)
-        local span=math.clamp(math.floor((size.X-12)/6),46,math.floor(V.settings.liveSize*50))
-        local y=size.X<6*span+156 and 80 or 8
-        y=y+math.floor(math.max(0,size.Y-y-span-140)*V.settings.liveY)
-        for i,b in ipairs(buttons) do
-            b.Visible=S.active and V.settings.liveKeys and not S.panelOpen
-            b.Size=px(span-2,span-2)
-            b.Position=dim(.5,(i-4)*span,0,y)
-            b.Active=b.Visible
-            b.BackgroundColor3=(i==5 and S.locked or i<=4 and V.profiles[i] and V.profiles[i].name==S.profile) and C.on or C.bg
-            fadeTree(b,clean and 0 or V.profiles[i]==nil and i<=4 and .35 or S.quickOpacity)
-        end
-    end
-    for i,title in ipairs({"P1","P2","P3","P4","◎","×"}) do
-        local idx=i
-        local b=button(root,"Live"..i,title,px(46,46),px(0,0),36,C.bg)
-        b:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
-        b.TextSize=i>4 and 22 or 14
-        buttons[i]=b
-        local gesture
-        add(UIS.WindowFocusReleased,function() gesture=nil end)
-        add(b.InputBegan,function(input)
-            if input.UserInputType==Input.Touch and (not gesture or gesture.done) then
-                gesture={id=input,at=vec(input),time=os.clock()}
-            end
-        end)
-        add(UIS.InputChanged,function(input)
-            if gesture and not gesture.done and gesture.id==input and (vec(input)-gesture.at).Magnitude>10 then gesture.cancel=true end
-        end)
-        add(UIS.InputEnded,function(input)
-            if gesture and gesture.id==input then
-                local current=gesture
-                current.cancel=current.cancel or input.UserInputState==Enum.UserInputState.Cancel
-                current.done=true
-            end
-        end)
-        add(b.Activated,safe(function(input)
-            if input and input.UserInputType==Input.Touch and gesture then
-                if gesture.id~=input or gesture.cancel or (vec(input)-gesture.at).Magnitude>10 then return end
-                if os.clock()-gesture.time>.55 then
-                    if idx==5 then V.act(function() V.quickUse(6) end,"Release") end
-                    return
-                end
-            end
-            V.pulse(b)
-            V.act(function() V.quickUse(idx) end,b.Name)
-        end))
-    end
-    add(UIS.InputBegan,function(input,processed)
-        if processed or not S.active or not V.settings.liveKeys or UIS:GetFocusedTextBox() then return end
-        local idx=input.KeyCode and keymap[input.KeyCode.Name]
-        if idx then V.act(function() V.quickUse(idx) end,"Live"..idx) end
-    end)
 end
 control("HOME","Pro","Cámara Pro",2,function() apply("Cámara Pro") end)
 control("HOME","Drone","Dron urbano",3,function() apply("Dron urbano") end)
@@ -406,7 +307,6 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
     end)
 end
 function V.draw()
-    V.liveLayout()
     local s=V.settings
     info.Text=string.format("%s · %d° · %d%%",S.profile,S.baseFov,S.smooth and math.floor((30-S.smoothStrength)/28*100+.5) or 0)
     storage.Text=V.disk and "Mis perfiles · local" or "Mis perfiles · solo sesión"
