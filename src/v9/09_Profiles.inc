@@ -1,6 +1,6 @@
 do
 local defaults={manualAvoid=false,liveY=0,lateCamera=false,liveKeys=false,reduceMotion=false,rainbow=true,liveSize=1,
-    wide=false,breath=false,dolly=false,dynamic=false,people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
+    wide=false,breath=false,dolly=false,dynamic=false,shading=false,shadingPower=1,
     opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     loopRoute=false,lead=.08,director=false,shotSeconds=6,holdShot=false,reverseShots=false,autoFrame=true,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
@@ -16,7 +16,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9.json"
+V.path="Arion_profiles_v9_rc3.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
