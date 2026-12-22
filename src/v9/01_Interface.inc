@@ -31,22 +31,7 @@ local launcher=button(root,"ArionLauncher","AR",px(48,48),px(12,13),37,C.bg)
 launcher:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
 make("UIStroke",launcher,{Color=C.accent,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 launcher.TextSize=17
-local quick=panel(root,"QuickDock",px(64,303),dim(1,-72,0,12),C.surface,31,11)
-make("UIStroke",quick,{Color=C.line,Thickness=1,Transparency=.46})
-local qHandle=text(quick,"QuickDrag","MOVER",px(56,25),px(5,4),33,10,true)
-qHandle.Active=true
-local qPower=button(quick,"QuickPower","CAM",px(54,42),px(5,34),33,C.off)
-local qCinema=button(quick,"QuickCinema","CINE",px(54,42),px(5,81),33)
-local qSmooth=button(quick,"QuickSmooth","SUAVE",px(54,42),px(5,128),33)
-local qReset=button(quick,"QuickReset","RESET",px(54,42),px(5,175),33,C.off)
-local qUndo=button(quick,"QuickUndo","UNDO",px(54,42),px(5,222),33)
-local qMinimize=button(quick,"QuickFold","-",px(54,26),px(5,269),33)
--- Acceso FOV exterior, sin cambiar posiciones ni tamano del dock existente.
-local qFov=button(root,"QuickFOV","FOV",px(60,42),dim(1,-138,0,12),36,C.focus)
-qFov.TextSize=13
-
--- Solo una barra visible: sin tarjeta, titulo ni boton de cierre.
--- El boton FOV del dock es el unico interruptor; su aspecto no cambia.
+-- Barra rápida retirada: todos los controles permanecen en el menú principal.
 local fovOverlay=make("Frame",root,{Name="FOVFloating",Size=px(320,44),
     Position=dim(.5,0,1,-16),BackgroundTransparency=1,BorderSizePixel=0,
     Visible=false,Active=true,ZIndex=43})
