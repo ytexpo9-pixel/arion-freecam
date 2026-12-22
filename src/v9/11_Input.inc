@@ -11,13 +11,10 @@ local function startDrag(handle,target,callback)
 end
 local function updatePad(point)
     local origin=pad.AbsolutePosition+pad.AbsoluteSize/2
-    local d=(point-origin)/40
+    local radius=math.max(20,pad.AbsoluteSize.X*.35)
+    local d=(point-origin)/radius
     S.axis=d.Magnitude>1 and d.Unit or d
-    stick.Position=dim(.5,S.axis.X*34,.5,S.axis.Y*34)
-end
-local function updateZoomPoint(point)
-    local v=(point.X-cineZoomRail.AbsolutePosition.X)/math.max(1,cineZoomRail.AbsoluteSize.X)
-    setZoom(v)
+    stick.Position=dim(.5,S.axis.X*radius*.83,.5,S.axis.Y*radius*.83)
 end
 
 local function holdVertical(obj,name)
@@ -75,35 +72,40 @@ add(look.InputBegan,function(i)
         pointer.look=i;pointer.lookAt=vec(i)
     end
 end)
--- El deslizador externo y el interno usan el MISMO fovSlider.
+-- Gesto exclusivo: el dedo debe comenzar ENCIMA de la perilla.
+-- Los cambios son relativos al inicio, sin saltos al tocar ni capturas ajenas.
 local function beginFloatingFov(i)
     if pointer.slider or pointer.drag or pointer.zoom then return end
     if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
+    local start=vec(i)
+    local a,b=fovKnob.AbsolutePosition,fovKnob.AbsoluteSize
+    if start.X<a.X or start.Y<a.Y or start.X>a.X+b.X or start.Y>a.Y+b.Y then return end
     V.begin("slider")
+    local initial=fovSlider.value
     pointer.slider={input=i,mouse=i.UserInputType==Input.MouseButton1,
         update=function(point)
-            local v=(point.X-fovRail.AbsolutePosition.X)/math.max(1,fovRail.AbsoluteSize.X)
-            fovSlider.set(v,true)
+            local dx=point.X-start.X
+            if math.abs(dx)<3 then return end
+            fovSlider.set(initial+dx/math.max(1,fovRail.AbsoluteSize.X),true)
         end}
-    pointer.slider.update(vec(i))
 end
-for _,target in ipairs({fovTouch,fovRail,fovKnob}) do
-    add(target.InputBegan,beginFloatingFov)
+add(fovKnob.InputBegan,beginFloatingFov)
+local function beginCineKnob(i)
+    if pointer.zoom or pointer.slider or pointer.drag then return end
+    if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
+    local start=vec(i)
+    local a,b=cineZoomKnob.AbsolutePosition,cineZoomKnob.AbsoluteSize
+    if start.X<a.X or start.Y<a.Y or start.X>a.X+b.X or start.Y>a.Y+b.Y then return end
+    V.begin("zoom")
+    local initial=S.zoomValue
+    pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1,
+        update=function(point)
+            local dx=point.X-start.X
+            if math.abs(dx)<3 then return end
+            setZoom(initial+dx/math.max(1,cineZoomRail.AbsoluteSize.X))
+        end}
 end
-add(cineZoomRail.InputBegan,function(i)
-    if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
-        V.begin("zoom")
-        pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1}
-        updateZoomPoint(vec(i))
-    end
-end)
-add(cineZoomKnob.InputBegan,function(i)
-    if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
-        V.begin("zoom")
-        pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1}
-        updateZoomPoint(vec(i))
-    end
-end)
+add(cineZoomKnob.InputBegan,beginCineKnob)
 local function inside(obj,p)
     local a,b=obj.AbsolutePosition,obj.AbsoluteSize
     return p.X>=a.X and p.X<=a.X+b.X and p.Y>=a.Y and p.Y<=a.Y+b.Y
@@ -166,7 +168,7 @@ add(UIS.InputChanged,function(i)
     end
     local z=pointer.zoom
     if z and (z.input==i or (z.mouse and i.UserInputType==Input.MouseMovement)) then
-        updateZoomPoint(point);return
+        z.update(point);return
     end
     if pointer.stick==i then updatePad(point);return end
     if pointer.look==i and S.active then
