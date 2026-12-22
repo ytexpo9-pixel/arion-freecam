@@ -1654,56 +1654,6 @@ function V.clear()
     purge(effects);purge(outlines)
 end
 
--- Viñeta sin descargas. Gradientes simétricos y diagonales con centro transparente.
-local layers={}
-local radius,soft,amount,lastZ
-local function shade(s,cam,dist,dt,point)
-    if not effects.shade then
-        effects.shade=make("Frame",root,{Name="ArionVignette",Size=dim(1,0,1,0),
-            BackgroundTransparency=1,Active=false,ZIndex=1})
-        layers={};radius=nil;amount=0;lastZ=nil
-        for i,angle in ipairs({0,90,45,135}) do
-            local plane=make("Frame",effects.shade,{Size=dim(1,0,1,0),BorderSizePixel=0,
-                BackgroundColor3=rgb(0,0,0),BackgroundTransparency=1,Active=false,ZIndex=1})
-            layers[i]={plane=plane,gradient=make("UIGradient",plane,{Rotation=angle,Offset=Vector2.zero})}
-        end
-    end
-    if radius~=s.vignetteRadius or soft~=s.vignetteSoft then
-        radius=s.vignetteRadius;soft=s.vignetteSoft
-        local width=.48-.24*radius
-        local key=NumberSequenceKeypoint.new
-        local middle=.5+.33*soft
-        local seq=NumberSequence.new({key(0,0),key(width*.5,middle),key(width,1),
-            key(1-width,1),key(1-width*.5,middle),key(1,0)})
-        for _,v in ipairs(layers) do v.gradient.Transparency=seq end
-    end
-    local style=s.lensShade
-    local z=math.clamp((90-cam.FieldOfView)/65,0,1)
-    local near=dist and math.clamp((36-dist)/32,0,1) or 0
-    local speed=math.min(1,math.abs(z-(lastZ or z))/math.max(dt,.001))
-    lastZ=z
-    local gain=style==1 and .62 or style==3 and 1.12 or .85
-    if style>=4 then gain=.44+.74*(z+near-z*near)+(style==6 and .2*speed or 0) end
-    local target=math.min(.8,s.vignettePower*gain)
-    local alpha=1-math.exp(-6*dt)
-    if math.abs(target-amount)>.001 then amount=amount+(target-amount)*alpha end
-    local x,y=0,0
-    if style==5 and point then
-        local p,inView=cam:WorldToViewportPoint(point)
-        if inView then
-            x=math.clamp(p.X/math.max(cam.ViewportSize.X,1)-.5,-.09,.09)
-            y=math.clamp(p.Y/math.max(cam.ViewportSize.Y,1)-.5,-.09,.09)
-        end
-    end
-    for i,v in ipairs(layers) do
-        local weight=i<=2 and (style==2 and .08 or .56) or (style==2 and 1 or .48)
-        local value=1-weight*amount
-        if math.abs(v.plane.BackgroundTransparency-value)>.0005 then v.plane.BackgroundTransparency=value end
-        local off=v.gradient.Offset
-        local offset=Vector2.new(x,y)
-        if (offset-off).Magnitude>.0005 then v.gradient.Offset=off:Lerp(offset,alpha) end
-    end
-end
 local looks={{.04,.02,.35},{.08,-.035,.51},{.11,.05,.67},{.12,.11,.95}}
 local function vision(s,cam,primary)
     local preset=looks[s.visionLook]
@@ -1768,7 +1718,7 @@ local function update(dt)
     counts=counts+dt
     if dirty and counts>.2 then V.drawMaterialCounts();counts=0;dirty=false end
     local cam=S.active and S.cam
-    if not cam or cam~=workspace.CurrentCamera or not (s.vignette or s.dof or s.ultraVision) then
+    if not cam or cam~=workspace.CurrentCamera or not (s.dof or s.ultraVision) then
         purge(effects);purge(outlines);V.currentFocusDistance=nil;tickVision=0
         return
     end
@@ -1782,7 +1732,6 @@ local function update(dt)
     end
     local dist=point and (point-cam.CFrame.Position).Magnitude
     V.currentFocusDistance=dist
-    if s.vignette then shade(s,cam,dist,dt,point) else release(effects,"shade") end
     if s.dof and (not s.autoFocus or dist) then
         local goal=math.clamp(s.autoFocus and dist or s.focusDistance,.1,500)
         local dof=effects.dof or make("DepthOfFieldEffect",Lighting,{Name="ArionFocus",FocusDistance=goal})
@@ -1813,10 +1762,9 @@ local defaults={manualAvoid=false,liveY=0,lateCamera=false,liveKeys=false,reduce
     opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     loopRoute=false,lead=.08,director=false,shotSeconds=6,holdShot=false,reverseShots=false,autoFrame=true,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
-defaults.lensShade=4;defaults.visionLook=1
-defaults.vignette=false;defaults.ultraVision=false;defaults.dof=false
+defaults.visionLook=1
+defaults.ultraVision=false;defaults.dof=false
 defaults.adaptive=true;defaults.autoFocus=true;defaults.focusDistance=18
-defaults.vignettePower=.35;defaults.vignetteRadius=.9;defaults.vignetteSoft=.95
 defaults.visionPower=.55;defaults.dofPower=.3
 V.defaults=defaults
 V.settings=clone(defaults)
@@ -1825,7 +1773,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9_rc3.json"
+V.path="Arion_profiles_v9_rc4.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
@@ -1919,7 +1867,7 @@ switch("CINE","dolly","Dolly zoom · Lock",76)
 switch("CINE","breath","Respiración de lente",77)
 switch("CINE","dynamic","FOV dinámico",78)
 control("CINE","clearLens","↺ Restablecer óptica",79,function()
-    for _,key in ipairs({"wide","dolly","breath","dynamic","vignette","dof"}) do
+    for _,key in ipairs({"wide","dolly","breath","dynamic","dof"}) do
         V.settings[key]=false
     end
     V.dolly=nil
@@ -2047,11 +1995,6 @@ do
         end)
     end
     section(pages.SHADE,"ÓPTICA · CÁMARA ACTIVA",30)
-    switch("SHADE","vignette","Viñeta",31)
-    preset("lensShade","Estilo",{"Soft","Esquinas","Cinema","Adaptable","Foco","Dinámica"},32)
-    slider("SHADE","vignettePower","Intensidad",33,0,1,100)
-    slider("SHADE","vignetteRadius","Radio",35,.45,1,100)
-    slider("SHADE","vignetteSoft","Suavidad",37,0,1,100)
     switch("SHADE","dof","Profundidad de campo",40)
     switch("SHADE","autoFocus","Enfocar objetivo",41)
     slider("SHADE","focusDistance","Foco manual",42,1,200,1)
@@ -2144,7 +2087,7 @@ local function validate(data,template,parent)
         assert(type(v)==type(template[k]))
         if type(v)=="table" then validate(v,template[k],k)
         elseif type(v)=="number" then
-            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
+            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},visionLook={1,4}})[k] or {0,1}
             assert(v>=r[1] and v<=r[2] and (r[1]~=1 or ranges[k] or v%1==0))
         end
     end
@@ -2153,7 +2096,8 @@ end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
         local path=isfile(V.path) and V.path or
-            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json")
+            (isfile("Arion_profiles_v9_rc3.json") and "Arion_profiles_v9_rc3.json" or
+            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json"))
         if not isfile(path) then return end
         local raw=readfile(path)
         assert(#raw<200000)
@@ -2194,6 +2138,9 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
             local values=p.data.values
             values.shadingPower=values.shadingPower or values.blocksPower or values.peoplePower or 1
             values.peoplePower=nil;values.blocksPower=nil;values.strength=nil
+            for _,key in ipairs({"vignette","vignettePower","vignetteRadius","vignetteSoft","lensShade"}) do
+                material[key]=nil
+            end
             migrate(p.data,template)
             validate(p.data,template)
             end)
