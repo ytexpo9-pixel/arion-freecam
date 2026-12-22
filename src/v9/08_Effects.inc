@@ -1,10 +1,8 @@
--- Crystal: reflejo limitado. No cambiar Material (afecta al rozamiento),
--- variantes, texturas, propiedades físicas ni el color de las piezas.
+-- Shading general único, local, reversible. Conserva colores/materiales/texturas.
+-- Los bloques mantienen la respuesta de RC2; los avatares tienen brillo controlado.
 do
--- Los bloques conservan brillo pero con menor reflejo del ambiente azulado.
--- Los personajes usan un perfil separado, neutro y muy suave.
-V.finishes={{name="Vidrio",reflection=.26,people=.045},{name="Aceite",reflection=.20,people=.035},
-    {name="Caramelo",reflection=.15,people=.025}}
+V.blockReflection=.26
+V.characterReflection=.135
 V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
@@ -32,19 +30,24 @@ end
 function V.applyMaterial(part)
     local s=V.settings
     local group=V.materialGroup(part)
-    local power=s[group.."Power"]
+    local power=s.shadingPower
     local data=V.changed[part]
-    if not s[group] or power<=0 or part.Transparency>=1 or not part:IsDescendantOf(workspace) then
+    if not s.shading or power<=0 or part.Transparency>=1 or not part:IsDescendantOf(workspace) then
         V.restoreMaterial(part)
         return
     end
     if data and part.Reflectance~=data.last then return end -- el juego retomó el control
     if data and group~=data.group then V.restoreMaterial(part);data=nil end
     local base=data and data.base or part.Reflectance
-    local style=V.finishes[s[group.."Finish"]]
-    -- Un exceso de reflectancia blanquea la piel y tiñe la ropa del cielo.
-    -- Nunca sobreescribimos Material, Color ni texturas; la base original se respeta.
-    local amount=group=="people" and style.people or style.reflection
+    -- Mantener intacta la reflectancia del escenario cuando la intensidad es 100%.
+    -- Los personajes tienen un brillo moderado, sin sustituir piel, ropa o accesorios.
+    local amount=V.blockReflection
+    if group=="people" then
+        amount=V.characterReflection
+        if part.Name=="Head" then amount=.10 end
+        if part:FindFirstAncestorOfClass("Accessory") then amount=.085 end
+        if part.Name=="HumanoidRootPart" then V.restoreMaterial(part);return end
+    end
     local value=math.max(base,amount*power)
     if value==base then V.restoreMaterial(part);return end
     if part.Reflectance~=value then part.Reflectance=value end
@@ -57,14 +60,10 @@ function V.applyMaterial(part)
     data.last=part.Reflectance
 end
 function V.drawMaterialCounts()
-    for _,group in ipairs({"people","blocks"}) do
-        local button=V.buttons[group]
-        if button then
-            local name=group=="people" and "Personaje" or "Bloques"
-            local state=V.settings[group] and ("ON · "..V.shadeCounts[group].." piezas") or "OFF"
-            button.Text=name.." · "..state
-            button.BackgroundColor3=V.settings[group] and C.on or C.button
-        end
+    local button=V.buttons.shading
+    if button then
+        button.Text=V.settings.shading and "Shading general · ON" or "Shading general · OFF"
+        button.BackgroundColor3=V.settings.shading and C.on or C.button
     end
 end
 
@@ -79,6 +78,13 @@ function V.queueMaterial(part)
     if enabled and not pending[part] then
         stream[#stream+1]=part
         pending[part]=true
+    end
+end
+-- Prioridad a todas las partes de TODOS los avatares cargados en este cliente.
+local function queueAvatar(character)
+    if not enabled or not character or not character.Parent then return end
+    for _,part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then V.queueMaterial(part) end
     end
 end
 local function visit(part)
@@ -113,34 +119,36 @@ local function batch()
 end
 function V.sync()
     local s=V.settings
-    local token=table.concat({s.people and s.peoplePower or 0,s.blocks and s.blocksPower or 0,
-        s.peopleFinish,s.blocksFinish},":")
+    local token=tostring(s.shading)..":"..tostring(s.shadingPower)
     if token==signature then return end
     signature=token
     resetQueue()
-    enabled=(s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0)
+    enabled=s.shading and s.shadingPower>0
     if enabled then
         push(workspace:GetChildren())
-        -- Prioridad a TODOS los avatares, no sólo al jugador local/objetivo.
         for _,other in ipairs(Players:GetPlayers()) do
-            if other.Character then push(other.Character:GetChildren()) end
+            queueAvatar(other.Character)
         end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
     end
     batch()
     V.drawMaterialCounts()
 end
--- Actualizaciones por respawn y por nuevos jugadores; DescendantAdded cubre accesorios.
+-- Accesorios/ropa pueden aparecer después del Humanoid y del CharacterAdded.
 local function watchCharacter(other)
+    if other.Character then queueAvatar(other.Character) end
     add(other.CharacterAdded,function(character)
-        if enabled then push(character:GetChildren()) end
+        queueAvatar(character)
+    end)
+    add(other.CharacterAppearanceLoaded,function(character)
+        queueAvatar(character)
     end)
 end
 for _,other in ipairs(Players:GetPlayers()) do watchCharacter(other) end
 add(Players.PlayerAdded,watchCharacter)
 add(workspace.DescendantAdded,function(item)
     if not enabled then return end
-    if item:IsA("Humanoid") and item.Parent then V.queueMaterial(item.Parent)
+    if item:IsA("Humanoid") and item.Parent then queueAvatar(item.Parent)
     elseif item:IsA("BasePart") then V.queueMaterial(item) end
 end)
 add(workspace.DescendantRemoving,function(item)
