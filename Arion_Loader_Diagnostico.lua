@@ -1,5 +1,5 @@
--- Arion Freecam v9.0.2-rc3 | Diagnostico de carga remota para Delta.
-local URL="https://raw.githubusercontent.com/ytexpo9-pixel/arion-freecam/arion-v9-rc3-general-shading-fov/Arion_Freecam.lua"
+-- Arion Freecam v9.0.3-rc4 | Diagnostico de carga remota para Delta.
+local URL="https://raw.githubusercontent.com/ytexpo9-pixel/arion-freecam/arion-v9-rc4-no-vignette/Arion_Freecam.lua"
 print("[Arion Loader] 1/4: consultando URL RAW...")
 local fetched,body=pcall(function() return game:HttpGet(URL) end)
 if not fetched then
@@ -22,5 +22,5 @@ if not ok then
     warn("[Arion Loader] Error en arranque: "..tostring(reason))
     return
 end
-print("[Arion Loader] 4/4: arranque OK (comprobar GUI AR y consola [Arion v9.0.2-rc3])")
+print("[Arion Loader] 4/4: arranque OK (comprobar GUI AR y consola [Arion v9.0.3-rc4])")
 
