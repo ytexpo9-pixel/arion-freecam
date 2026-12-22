@@ -1,4 +1,4 @@
-# Arion Cam 9.0.2 RC3
+# Arion Cam 9.0.3 RC4
 
 Cámara cinematográfica local para móvil y PC. Esta versión candidata mantiene la toma durante el ciclo de vida del avatar. Usa el grabador del dispositivo para capturar el vídeo.
 
@@ -6,7 +6,7 @@ Cámara cinematográfica local para móvil y PC. Esta versión candidata mantien
 
 En una experiencia propia o autorizada, crea un LocalScript en `StarterPlayer > StarterPlayerScripts`, pega el contenido completo de [Arion_Freecam.lua](Arion_Freecam.lua) y pulsa Play. Esa ubicación permite que el script sobreviva a la sustitución del avatar. Evita StarterCharacterScripts. En Studio los perfiles duran la sesión.
 
-Los cargadores de esta rama apuntan a `arion-v9-rc3-general-shading-fov`. Dependen de un entorno externo con acceso HTTP y compilación de código. El cliente estándar usa el LocalScript. Revisa el código antes de ejecutarlo. La rama puede cambiar.
+Los cargadores de esta rama apuntan a `arion-v9-rc4-no-vignette`. Dependen de un entorno externo con acceso HTTP y compilación de código. El cliente estándar usa el LocalScript. Revisa el código antes de ejecutarlo. La rama puede cambiar.
 
 Pulsa **AR → PRO → Cámara Pro**. Si otro controlador devuelve la cámara al avatar, prueba **GUI → Compatibilidad · cámara tardía**. El cambio se aplica durante la sesión y se conserva al cambiar de perfil. La prioridad normal es Camera + 1. La opción tardía usa Last. Cada fotograma parte de la pose privada de Arion. Una escritura posterior o de igual prioridad aún puede imponerse. Desactiva la cámara durante escenas obligatorias. Arion no deshabilita scripts ni cambia archivos del juego.
 
@@ -26,7 +26,11 @@ Pulsa **AR → PRO → Cámara Pro**. Si otro controlador devuelve la cámara al
 
 - En LOCK elige un jugador. En DRON puedes seguirlo, tocar un vehículo o seleccionar una pieza. Configura radio, altura, anticipación, respuesta, plano, órbita, tercios y obstáculos. El director recorre cuatro planos en orden normal o inverso. Permite fijar el plano actual.
 - En DRON añade dos o más puntos, ajusta duración, curva y bucle antes de reproducir. Se puede reemplazar el último punto. Una entrada manual de movimiento o giro interrumpe la automatización incluso en pausa.
-- CINE incorpora gran angular, dolly zoom sobre Lock, respiración y FOV dinámico. La perspectiva amplia aproxima el ojo de pez. SHADING incluye viñeta por gradientes, foco automático o manual, reflejos y Ultra Vision con contornos ocluidos. El Shading general conserva los colores y materiales. Algunas superficies PBR apenas responden a Reflectance.
+- CINE incorpora gran angular, dolly zoom sobre Lock, respiración y FOV dinámico. La perspectiva amplia aproxima el ojo de pez. SHADING incluye foco automático o manual, reflejos y Ultra Vision con contornos ocluidos. El Shading general conserva los colores y materiales. Algunas superficies PBR apenas responden a Reflectance.
 - La calidad adaptativa reduce el trabajo de sombreado y los contornos según los tiempos de fotograma. El panel indica FPS, p95, p99 y calidad Q0–Q2. No cambia la resolución ni genera fotogramas.
 
 [Informe de verificación](QA_v9.txt) · [Cambios](CHANGELOG_v9.txt)
+
+## RC4
+
+Se eliminó completamente la opción de viñeta, sus controles y su motor visual. Se mantienen Shading general, profundidad de campo, Ultra Vision y demás funciones. Los perfiles RC3 se importan sin sus antiguas propiedades de viñeta.
