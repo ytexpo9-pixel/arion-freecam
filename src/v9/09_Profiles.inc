@@ -4,10 +4,9 @@ local defaults={manualAvoid=false,liveY=0,lateCamera=false,liveKeys=false,reduce
     opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     loopRoute=false,lead=.08,director=false,shotSeconds=6,holdShot=false,reverseShots=false,autoFrame=true,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
-defaults.lensShade=4;defaults.visionLook=1
-defaults.vignette=false;defaults.ultraVision=false;defaults.dof=false
+defaults.visionLook=1
+defaults.ultraVision=false;defaults.dof=false
 defaults.adaptive=true;defaults.autoFocus=true;defaults.focusDistance=18
-defaults.vignettePower=.35;defaults.vignetteRadius=.9;defaults.vignetteSoft=.95
 defaults.visionPower=.55;defaults.dofPower=.3
 V.defaults=defaults
 V.settings=clone(defaults)
@@ -16,7 +15,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9_rc3.json"
+V.path="Arion_profiles_v9_rc4.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
