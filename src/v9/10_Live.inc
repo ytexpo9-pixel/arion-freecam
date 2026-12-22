@@ -8,7 +8,7 @@ switch("CINE","dolly","Dolly zoom · Lock",76)
 switch("CINE","breath","Respiración de lente",77)
 switch("CINE","dynamic","FOV dinámico",78)
 control("CINE","clearLens","↺ Restablecer óptica",79,function()
-    for _,key in ipairs({"wide","dolly","breath","dynamic","vignette","dof"}) do
+    for _,key in ipairs({"wide","dolly","breath","dynamic","dof"}) do
         V.settings[key]=false
     end
     V.dolly=nil
@@ -136,11 +136,6 @@ do
         end)
     end
     section(pages.SHADE,"ÓPTICA · CÁMARA ACTIVA",30)
-    switch("SHADE","vignette","Viñeta",31)
-    preset("lensShade","Estilo",{"Soft","Esquinas","Cinema","Adaptable","Foco","Dinámica"},32)
-    slider("SHADE","vignettePower","Intensidad",33,0,1,100)
-    slider("SHADE","vignetteRadius","Radio",35,.45,1,100)
-    slider("SHADE","vignetteSoft","Suavidad",37,0,1,100)
     switch("SHADE","dof","Profundidad de campo",40)
     switch("SHADE","autoFocus","Enfocar objetivo",41)
     slider("SHADE","focusDistance","Foco manual",42,1,200,1)
@@ -233,7 +228,7 @@ local function validate(data,template,parent)
         assert(type(v)==type(template[k]))
         if type(v)=="table" then validate(v,template[k],k)
         elseif type(v)=="number" then
-            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
+            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},visionLook={1,4}})[k] or {0,1}
             assert(v>=r[1] and v<=r[2] and (r[1]~=1 or ranges[k] or v%1==0))
         end
     end
@@ -242,7 +237,8 @@ end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
         local path=isfile(V.path) and V.path or
-            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json")
+            (isfile("Arion_profiles_v9_rc3.json") and "Arion_profiles_v9_rc3.json" or
+            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json"))
         if not isfile(path) then return end
         local raw=readfile(path)
         assert(#raw<200000)
@@ -283,6 +279,9 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
             local values=p.data.values
             values.shadingPower=values.shadingPower or values.blocksPower or values.peoplePower or 1
             values.peoplePower=nil;values.blocksPower=nil;values.strength=nil
+            for _,key in ipairs({"vignette","vignettePower","vignetteRadius","vignetteSoft","lensShade"}) do
+                material[key]=nil
+            end
             migrate(p.data,template)
             validate(p.data,template)
             end)
