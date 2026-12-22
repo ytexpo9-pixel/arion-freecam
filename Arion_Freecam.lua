@@ -1,6 +1,6 @@
--- ARION FREECAM v9.0.1-rc2 | Cámara Pro · Dron urbano
+-- ARION FREECAM v9.0.2-rc3 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
--- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
+-- Interfaz de pestañas, control CINE adaptable, Shading general y luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
 
 -- I. ARRANQUE SEGURO: conservar la secuencia compatible con Lite v3 / v4B.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v9.0.1-rc2] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v9.0.2-rc3] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v9.0.1-rc2] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v9.0.2-rc3] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -91,7 +91,7 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v9.0.1-rc2] "..tostring(err)) end
+        if not ok then warn("[Arion v9.0.2-rc3] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
@@ -184,7 +184,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v9.0.1-rc2] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v9.0.2-rc3] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -221,6 +221,7 @@ fovRail.Active=true;fovKnob.Active=true
 
 -- Control cinematografico FLOTANTE, separado del panel de configuracion.
 local cine=panel(root,"CinematicController",px(194,276),dim(1,-276,0,60),C.surface,38,12)
+local cineScale=make("UIScale",cine,{Name="AdaptiveScale",Scale=1})
 make("UIStroke",cine,{Color=C.line,Thickness=1,Transparency=.46})
 local cineHandle=text(cine,"CinematicDrag","CINE  /  MOVER",px(145,27),px(10,4),41,12,true)
 cineHandle.Active=true
@@ -244,7 +245,7 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   9 RC2",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   9 RC3",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -309,7 +310,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v9.0.1-rc2] "..tostring(msg))
+    print("[Arion v9.0.2-rc3] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
@@ -429,16 +430,23 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
             if refreshUI then refreshUI() end
         end
     end
+    local onlyKnob=name=="FieldOfView"
     local function beginSlide(i)
         if pointer.slider or pointer.drag then return end
         if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
             local touch=i.UserInputType==Input.Touch
             local startPoint=vec(i)
+            local initialValue=item.value
             local activated=not touch
             local cancelled=false
             V.begin("slider")
             pointer.slider={input=i,mouse=not touch,
                 update=function(p)
+                    if onlyKnob then
+                        if math.abs(p.X-startPoint.X)<3 then return end
+                        item.set(initialValue+(p.X-startPoint.X)/math.max(1,rail.AbsoluteSize.X),true)
+                        return
+                    end
                     if touch and not activated then
                         local delta=p-startPoint
                         -- Un gesto vertical pertenece a la lista, no al FOV/slider.
@@ -453,17 +461,19 @@ local function makeSlider(page,name,order,initial,titleFormatter,onValue)
                 end,
                 finish=function()
                     -- Un toque sin arrastrar sigue seleccionando el valor.
-                    if not activated and not cancelled then
+                    if not onlyKnob and not activated and not cancelled then
                         item.set((startPoint.X-rail.AbsolutePosition.X)/math.max(1,rail.AbsoluteSize.X),true)
                     end
                 end}
-            if not touch then pointer.slider.update(startPoint) end
+            if not touch and not onlyKnob then pointer.slider.update(startPoint) end
         end
     end
     -- En Roblox el evento del hijo (rail/knob) no siempre llega al contenedor.
-    add(shell.InputBegan,beginSlide)
-    add(rail.InputBegan,beginSlide)
-    add(fill.InputBegan,beginSlide)
+    if not onlyKnob then
+        add(shell.InputBegan,beginSlide)
+        add(rail.InputBegan,beginSlide)
+        add(fill.InputBegan,beginSlide)
+    end
     add(knob.InputBegan,beginSlide)
     tap(trigger,function()
         shell.Visible=not shell.Visible
@@ -1012,7 +1022,7 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v9.0.1-rc2] Accion PC no vinculada: "..tostring(actionError)) end
+    if not actionOK then warn("[Arion v9.0.2-rc3] Accion PC no vinculada: "..tostring(actionError)) end
     local runOK,runErr=pcall(Camera.bind)
     if not runOK then
         notice("No se pudo iniciar: "..tostring(runErr))
@@ -1153,10 +1163,19 @@ local function layout()
         clampPosition(root,obj,Vector2.new(size.X*p.X.Scale+p.X.Offset,
             size.Y*p.Y.Scale+p.Y.Offset))
     end
-    -- En portrait, el control FOV se eleva por encima del pad de movimiento.
+    -- Pantallas pequeñas: joystick circular dentro del viewport y panel CINE escalado.
+    local side=math.floor(math.min(116,math.max(72,math.min(size.X*.25,size.Y*.31))))
+    pad.Size=px(side,side)
+    pad.Position=px(math.max(8,math.floor(size.X*.022)),math.max(4,size.Y-side-14))
+    local stickSide=math.floor(math.max(26,side*.33))
+    stick.Size=px(stickSide,stickSide)
+    up.Size=px(60,44);down.Size=px(60,44)
+    up.Position=px(math.max(4,size.X-68),math.max(4,size.Y-112))
+    down.Position=px(math.max(4,size.X-68),math.max(4,size.Y-62))
     local portrait=size.X<520 and size.Y>size.X
-    fovOverlay.Size=px(math.clamp(size.X-280,150,340),44)
-    fovOverlay.Position=dim(.5,0,1,portrait and -145 or -16)
+    fovOverlay.Size=px(math.min(340,math.max(120,size.X*.46)),44)
+    fovOverlay.Position=dim(.5,0,1,portrait and -math.max(130,side+36) or -16)
+    cineScale.Scale=math.min(1,math.max(.45,(size.X-20)/194),math.max(.45,(size.Y-32)/276))
     bound(launcher);bound(menu);bound(cine)
 end
 local function modeName()
@@ -1312,7 +1331,7 @@ function V.finish()
     local a=V.before
     V.before=nil
     if not a then return end
-    if a.settings.peoplePower~=V.settings.peoplePower or a.settings.blocksPower~=V.settings.blocksPower then
+    if a.settings.shadingPower~=V.settings.shadingPower or a.settings.shading~=V.settings.shading then
         V.sync()
     end
     local b=V.capture()
@@ -1466,13 +1485,11 @@ function V.restore(shot)
 
 end
 
--- Crystal: reflejo limitado. No cambiar Material (afecta al rozamiento),
--- variantes, texturas, propiedades físicas ni el color de las piezas.
+-- Shading general único, local, reversible. Conserva colores/materiales/texturas.
+-- Los bloques mantienen la respuesta de RC2; los avatares tienen brillo controlado.
 do
--- Los bloques conservan brillo pero con menor reflejo del ambiente azulado.
--- Los personajes usan un perfil separado, neutro y muy suave.
-V.finishes={{name="Vidrio",reflection=.26,people=.045},{name="Aceite",reflection=.20,people=.035},
-    {name="Caramelo",reflection=.15,people=.025}}
+V.blockReflection=.26
+V.characterReflection=.135
 V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
@@ -1500,19 +1517,24 @@ end
 function V.applyMaterial(part)
     local s=V.settings
     local group=V.materialGroup(part)
-    local power=s[group.."Power"]
+    local power=s.shadingPower
     local data=V.changed[part]
-    if not s[group] or power<=0 or part.Transparency>=1 or not part:IsDescendantOf(workspace) then
+    if not s.shading or power<=0 or part.Transparency>=1 or not part:IsDescendantOf(workspace) then
         V.restoreMaterial(part)
         return
     end
     if data and part.Reflectance~=data.last then return end -- el juego retomó el control
     if data and group~=data.group then V.restoreMaterial(part);data=nil end
     local base=data and data.base or part.Reflectance
-    local style=V.finishes[s[group.."Finish"]]
-    -- Un exceso de reflectancia blanquea la piel y tiñe la ropa del cielo.
-    -- Nunca sobreescribimos Material, Color ni texturas; la base original se respeta.
-    local amount=group=="people" and style.people or style.reflection
+    -- Mantener intacta la reflectancia del escenario cuando la intensidad es 100%.
+    -- Los personajes tienen un brillo moderado, sin sustituir piel, ropa o accesorios.
+    local amount=V.blockReflection
+    if group=="people" then
+        amount=V.characterReflection
+        if part.Name=="Head" then amount=.10 end
+        if part:FindFirstAncestorOfClass("Accessory") then amount=.085 end
+        if part.Name=="HumanoidRootPart" then V.restoreMaterial(part);return end
+    end
     local value=math.max(base,amount*power)
     if value==base then V.restoreMaterial(part);return end
     if part.Reflectance~=value then part.Reflectance=value end
@@ -1525,14 +1547,10 @@ function V.applyMaterial(part)
     data.last=part.Reflectance
 end
 function V.drawMaterialCounts()
-    for _,group in ipairs({"people","blocks"}) do
-        local button=V.buttons[group]
-        if button then
-            local name=group=="people" and "Personaje" or "Bloques"
-            local state=V.settings[group] and ("ON · "..V.shadeCounts[group].." piezas") or "OFF"
-            button.Text=name.." · "..state
-            button.BackgroundColor3=V.settings[group] and C.on or C.button
-        end
+    local button=V.buttons.shading
+    if button then
+        button.Text=V.settings.shading and "Shading general · ON" or "Shading general · OFF"
+        button.BackgroundColor3=V.settings.shading and C.on or C.button
     end
 end
 
@@ -1547,6 +1565,13 @@ function V.queueMaterial(part)
     if enabled and not pending[part] then
         stream[#stream+1]=part
         pending[part]=true
+    end
+end
+-- Prioridad a todas las partes de TODOS los avatares cargados en este cliente.
+local function queueAvatar(character)
+    if not enabled or not character or not character.Parent then return end
+    for _,part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then V.queueMaterial(part) end
     end
 end
 local function visit(part)
@@ -1581,34 +1606,36 @@ local function batch()
 end
 function V.sync()
     local s=V.settings
-    local token=table.concat({s.people and s.peoplePower or 0,s.blocks and s.blocksPower or 0,
-        s.peopleFinish,s.blocksFinish},":")
+    local token=tostring(s.shading)..":"..tostring(s.shadingPower)
     if token==signature then return end
     signature=token
     resetQueue()
-    enabled=(s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0)
+    enabled=s.shading and s.shadingPower>0
     if enabled then
         push(workspace:GetChildren())
-        -- Prioridad a TODOS los avatares, no sólo al jugador local/objetivo.
         for _,other in ipairs(Players:GetPlayers()) do
-            if other.Character then push(other.Character:GetChildren()) end
+            queueAvatar(other.Character)
         end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
     end
     batch()
     V.drawMaterialCounts()
 end
--- Actualizaciones por respawn y por nuevos jugadores; DescendantAdded cubre accesorios.
+-- Accesorios/ropa pueden aparecer después del Humanoid y del CharacterAdded.
 local function watchCharacter(other)
+    if other.Character then queueAvatar(other.Character) end
     add(other.CharacterAdded,function(character)
-        if enabled then push(character:GetChildren()) end
+        queueAvatar(character)
+    end)
+    add(other.CharacterAppearanceLoaded,function(character)
+        queueAvatar(character)
     end)
 end
 for _,other in ipairs(Players:GetPlayers()) do watchCharacter(other) end
 add(Players.PlayerAdded,watchCharacter)
 add(workspace.DescendantAdded,function(item)
     if not enabled then return end
-    if item:IsA("Humanoid") and item.Parent then V.queueMaterial(item.Parent)
+    if item:IsA("Humanoid") and item.Parent then queueAvatar(item.Parent)
     elseif item:IsA("BasePart") then V.queueMaterial(item) end
 end)
 add(workspace.DescendantRemoving,function(item)
@@ -1782,7 +1809,7 @@ end)
 end
 do
 local defaults={manualAvoid=false,liveY=0,lateCamera=false,liveKeys=false,reduceMotion=false,rainbow=true,liveSize=1,
-    wide=false,breath=false,dolly=false,dynamic=false,people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
+    wide=false,breath=false,dolly=false,dynamic=false,shading=false,shadingPower=1,
     opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
     loopRoute=false,lead=.08,director=false,shotSeconds=6,holdShot=false,reverseShots=false,autoFrame=true,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
@@ -1798,7 +1825,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v9.json"
+V.path="Arion_profiles_v9_rc3.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
@@ -2005,24 +2032,12 @@ back.Size=dim(.23,-3,0,38);back.Position=dim(.54 ,-5,1,-43)
 nextB.Size=dim(.23,-3,0,38);nextB.Position=dim(.77 ,-5,1,-43)
 back.Text="Deshacer";nextB.Text="Rehacer"
 back.TextSize=11;nextB.TextSize=11
-for i,group in ipairs({"people","blocks"}) do
-    local key=group
-    local order=i*10
-    control("SHADE",key,key=="people" and "Personaje" or "Bloques",order,function()
-        V.settings[key]=not V.settings[key]
-        V.sync();refreshUI()
-    end)
-    control("SHADE",key.."Finish","Vidrio",order+1,function()
-        local option=key.."Finish"
-        V.settings[option]=V.settings[option]%#V.finishes+1
-        V.sync();refreshUI()
-    end)
-    local powerKey=key.."Power"
-    ranges[powerKey]={0,1}
-    makeSlider(pages.SHADE,powerKey,order+2,1,
-        function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
-        function(v) V.settings[powerKey]=v end)
-end
+section(pages.SHADE,"SHADING GENERAL · BLOQUES Y JUGADORES",1)
+switch("SHADE","shading","Shading general",10)
+ranges.shadingPower={0,1}
+makeSlider(pages.SHADE,"shadingPower",11,1,
+    function(v) return string.format("Intensidad general   %d%%",math.floor(v*100+.5)) end,
+    function(v) V.settings.shadingPower=v;V.sync() end)
 do
     local function preset(key,title,values,order)
         labels[key]={title,values}
@@ -2129,7 +2144,7 @@ local function validate(data,template,parent)
         assert(type(v)==type(template[k]))
         if type(v)=="table" then validate(v,template[k],k)
         elseif type(v)=="number" then
-            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},peopleFinish={1,3},blocksFinish={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
+            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
             assert(v>=r[1] and v<=r[2] and (r[1]~=1 or ranges[k] or v%1==0))
         end
     end
@@ -2137,7 +2152,8 @@ local function validate(data,template,parent)
 end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
-        local path=isfile(V.path) and V.path or "Arion_profiles_v8.json"
+        local path=isfile(V.path) and V.path or
+            (isfile("Arion_profiles_v9.json") and "Arion_profiles_v9.json" or "Arion_profiles_v8.json")
         if not isfile(path) then return end
         local raw=readfile(path)
         assert(#raw<200000)
@@ -2165,18 +2181,20 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
 
             local material=p.data.settings
             if material.gloss~=nil then
-                local finish=material.oil and 2 or material.candy and 3 or 1
-                local strength=material.strength
                 material.people=material.gloss and material.people
                 material.blocks=material.gloss and (material.blocks or material.floor)
-                material.peopleFinish=finish;material.blocksFinish=finish
-                material.peoplePower=strength;material.blocksPower=strength
-                material.gloss=nil;material.oil=nil;material.candy=nil
-                material.floor=nil;material.eco=nil;material.strength=nil
-                p.data.values.strength=nil
-                p.data.values.peoplePower=strength;p.data.values.blocksPower=strength
             end
-            if doc.version==1 then migrate(p.data,template) end
+            local oldPower=material.blocksPower or material.peoplePower or material.strength or 1
+            if material.shading==nil then material.shading=(material.people or material.blocks) and true or false end
+            if material.shadingPower==nil then material.shadingPower=math.clamp(tonumber(oldPower) or 1,0,1) end
+            for _,legacy in ipairs({"people","blocks","peopleFinish","blocksFinish","peoplePower",
+                "blocksPower","gloss","oil","candy","floor","eco","strength"}) do
+                material[legacy]=nil
+            end
+            local values=p.data.values
+            values.shadingPower=values.shadingPower or values.blocksPower or values.peoplePower or 1
+            values.peoplePower=nil;values.blocksPower=nil;values.strength=nil
+            migrate(p.data,template)
             validate(p.data,template)
             end)
             if ok then
@@ -2203,9 +2221,6 @@ function V.draw()
         b.BackgroundColor3=s[k]==true and C.on or C.button
     end
     V.drawMaterialCounts()
-    for _,key in ipairs({"people","blocks"}) do
-        V.buttons[key.."Finish"].Text="Acabado · "..V.finishes[s[key.."Finish"]].name
-    end
     V.buttons.key.Text="Añadir punto  ·  "..#V.route
     V.buttons.pause.Text=V.play and V.play.paused and "Continuar" or "Pausa"
     V.buttons.release.Text=V.vehicle and ("Soltar · "..V.vehicle.Name) or "Sin objetivo"
@@ -2237,13 +2252,10 @@ local function startDrag(handle,target,callback)
 end
 local function updatePad(point)
     local origin=pad.AbsolutePosition+pad.AbsoluteSize/2
-    local d=(point-origin)/40
+    local radius=math.max(20,pad.AbsoluteSize.X*.35)
+    local d=(point-origin)/radius
     S.axis=d.Magnitude>1 and d.Unit or d
-    stick.Position=dim(.5,S.axis.X*34,.5,S.axis.Y*34)
-end
-local function updateZoomPoint(point)
-    local v=(point.X-cineZoomRail.AbsolutePosition.X)/math.max(1,cineZoomRail.AbsoluteSize.X)
-    setZoom(v)
+    stick.Position=dim(.5,S.axis.X*radius*.83,.5,S.axis.Y*radius*.83)
 end
 
 local function holdVertical(obj,name)
@@ -2301,35 +2313,40 @@ add(look.InputBegan,function(i)
         pointer.look=i;pointer.lookAt=vec(i)
     end
 end)
--- El deslizador externo y el interno usan el MISMO fovSlider.
+-- Gesto exclusivo: el dedo debe comenzar ENCIMA de la perilla.
+-- Los cambios son relativos al inicio, sin saltos al tocar ni capturas ajenas.
 local function beginFloatingFov(i)
     if pointer.slider or pointer.drag or pointer.zoom then return end
     if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
+    local start=vec(i)
+    local a,b=fovKnob.AbsolutePosition,fovKnob.AbsoluteSize
+    if start.X<a.X or start.Y<a.Y or start.X>a.X+b.X or start.Y>a.Y+b.Y then return end
     V.begin("slider")
+    local initial=fovSlider.value
     pointer.slider={input=i,mouse=i.UserInputType==Input.MouseButton1,
         update=function(point)
-            local v=(point.X-fovRail.AbsolutePosition.X)/math.max(1,fovRail.AbsoluteSize.X)
-            fovSlider.set(v,true)
+            local dx=point.X-start.X
+            if math.abs(dx)<3 then return end
+            fovSlider.set(initial+dx/math.max(1,fovRail.AbsoluteSize.X),true)
         end}
-    pointer.slider.update(vec(i))
 end
-for _,target in ipairs({fovTouch,fovRail,fovKnob}) do
-    add(target.InputBegan,beginFloatingFov)
+add(fovKnob.InputBegan,beginFloatingFov)
+local function beginCineKnob(i)
+    if pointer.zoom or pointer.slider or pointer.drag then return end
+    if i.UserInputType~=Input.Touch and i.UserInputType~=Input.MouseButton1 then return end
+    local start=vec(i)
+    local a,b=cineZoomKnob.AbsolutePosition,cineZoomKnob.AbsoluteSize
+    if start.X<a.X or start.Y<a.Y or start.X>a.X+b.X or start.Y>a.Y+b.Y then return end
+    V.begin("zoom")
+    local initial=S.zoomValue
+    pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1,
+        update=function(point)
+            local dx=point.X-start.X
+            if math.abs(dx)<3 then return end
+            setZoom(initial+dx/math.max(1,cineZoomRail.AbsoluteSize.X))
+        end}
 end
-add(cineZoomRail.InputBegan,function(i)
-    if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
-        V.begin("zoom")
-        pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1}
-        updateZoomPoint(vec(i))
-    end
-end)
-add(cineZoomKnob.InputBegan,function(i)
-    if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
-        V.begin("zoom")
-        pointer.zoom={input=i,mouse=i.UserInputType==Input.MouseButton1}
-        updateZoomPoint(vec(i))
-    end
-end)
+add(cineZoomKnob.InputBegan,beginCineKnob)
 local function inside(obj,p)
     local a,b=obj.AbsolutePosition,obj.AbsoluteSize
     return p.X>=a.X and p.X<=a.X+b.X and p.Y>=a.Y and p.Y<=a.Y+b.Y
@@ -2392,7 +2409,7 @@ add(UIS.InputChanged,function(i)
     end
     local z=pointer.zoom
     if z and (z.input==i or (z.mouse and i.UserInputType==Input.MouseMovement)) then
-        updateZoomPoint(point);return
+        z.update(point);return
     end
     if pointer.stick==i then updatePad(point);return end
     if pointer.look==i and S.active then
@@ -2555,4 +2572,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v9.0.1-rc2] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v9.0.2-rc3] GUI montada en: "..tostring(gui.Parent))
