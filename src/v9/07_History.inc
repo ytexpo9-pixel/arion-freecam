@@ -1,14 +1,14 @@
 -- VII. RESET INTEGRAL: captura antes de detener y deshacer simetrico.
 local snapFields={"drone","profile","screen","panelOpen","fovOverlayOpen","speed","sensitivity","smooth","smoothStrength","baseFov",
-    "controlsOpacity","quickOpacity","cineOpacity","light","darkness",
+    "controlsOpacity","cineOpacity","light","darkness",
     "aim","locked","target","watch","offset","zoom","zoomValue",
-    "mode","tab","quickEnabled","quickFolded","cinePanelOpen",
+    "mode","tab","cinePanelOpen",
     "otherHUD","active","pos","pitch","yaw"}
 local function captureSnapshot()
     local shot={sliderValues={},sliderOpen={},pickerOpen=picker.Visible,
         searchText=search.Text,lightBase=copy(S.lightBase),
         positions={launcher=launcher.Position,menu=menu.Position,
-            quick=quick.Position,cine=cine.Position}}
+            cine=cine.Position}}
     for _,field in ipairs(snapFields) do shot[field]=S[field] end
     for _,item in ipairs(sliders) do
         shot.sliderValues[item.name]=item.value
@@ -151,17 +151,16 @@ local function resetAll()
     restoreLighting()
     S.speed=24;S.sensitivity=.005;S.smooth=true;S.smoothStrength=16
     S.baseFov=70;S.light=0;S.darkness=0
-    S.controlsOpacity=.68;S.quickOpacity=.9;S.cineOpacity=.88
+    S.controlsOpacity=.68;S.cineOpacity=.88
     S.aim=1;S.locked=false;S.target=nil;S.watch=nil
     S.offset=Vector3.new(0,3,12);S.zoom=false;setZoom(.5)
     -- RESET cambia ajustes, no debe desplegar el panel si estaba cerrado.
-    S.mode=1;S.tab="HOME";S.quickEnabled=false
-    S.quickFolded=false;S.cinePanelOpen=true;picker.Visible=false
+    S.mode=1;S.tab="HOME"
+    S.cinePanelOpen=true;picker.Visible=false
     search.Text=""
     clearSliders()
     launcher.Position=px(12,13)
     menu.Position=px(69,11)
-    quick.Position=dim(1,-72,0,12)
     cine.Position=dim(1,-276,0,60)
     layout();refreshRoster();refreshUI()
     notice("Reset completo. UNDO restaura la sesion anterior")
@@ -213,7 +212,6 @@ function V.restore(shot)
     setZoom(shot.zoomValue)
     launcher.Position=shot.positions.launcher
     menu.Position=shot.positions.menu
-    quick.Position=shot.positions.quick
     cine.Position=shot.positions.cine
     layout()
     refreshRoster()
