@@ -49,6 +49,7 @@ fovRail.Active=true;fovKnob.Active=true
 
 -- Control cinematografico FLOTANTE, separado del panel de configuracion.
 local cine=panel(root,"CinematicController",px(194,276),dim(1,-276,0,60),C.surface,38,12)
+local cineScale=make("UIScale",cine,{Name="AdaptiveScale",Scale=1})
 make("UIStroke",cine,{Color=C.line,Thickness=1,Transparency=.46})
 local cineHandle=text(cine,"CinematicDrag","CINE  /  MOVER",px(145,27),px(10,4),41,12,true)
 cineHandle.Active=true
@@ -72,7 +73,7 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   9 RC2",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   9 RC3",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
