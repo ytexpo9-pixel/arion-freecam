@@ -1,0 +1,13 @@
+9.0.0-rc1 frente a 8.4.0
+
+Cámara
+Se eliminó la parada automática al morir o retirar el personaje. La pose se integra por separado y solo el director la entrega al renderizador. Se limpia la entrada retenida y se restaura cada cámara condicionalmente. Se añadió prioridad tardía opcional.
+
+Toma
+Se incorporaron cuatro atajos, cambio rápido de Lock, director con pausa de plano, seguimiento de jugadores, trayectoria Hermite por eje y entrada suavizada. La intervención manual recupera el control. Los perfiles ahora validan los tres acabados, importan datos previos y aíslan registros dañados.
+
+Imagen
+Se añadió control de lente, profundidad de campo, viñeta dinámica, contornos, gradación, pulsaciones animadas, aro RGB y reducción de movimiento. El sombreado se procesa por lotes y conserva el color original. El efecto de cristal depende del material existente.
+
+Pendiente
+Pruebas físicas de rendimiento, gestos y conflictos de cámara. Se dejó fuera la interpolación experimental de avatares por falta de validación visual.

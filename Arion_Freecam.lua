@@ -1,4 +1,4 @@
--- ARION FREECAM v8.4.0 | Cámara Pro · Dron urbano
+-- ARION FREECAM v9.0.0-rc1 | Cámara Pro · Dron urbano
 -- Cliente Roblox (Delta movil + PC). Sin grabacion, sin anclar al personaje.
 -- Interfaz de pestañas, dock rapido, control CINE independiente, luz reversible,
 -- reset/deshacer integral. F8 o doble toque esquina superior izquierda: recuperar.
@@ -10,9 +10,9 @@ local CAS = game:GetService("ContextActionService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
-if not player then warn("[Arion v8.4.0] LocalPlayer no disponible"); return end
+if not player then warn("[Arion v9.0.0-rc1] LocalPlayer no disponible"); return end
 local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 8)
-if not pg then warn("[Arion v8.4.0] PlayerGui no disponible"); return end
+if not pg then warn("[Arion v9.0.0-rc1] PlayerGui no disponible"); return end
 
 local registry = _G
 pcall(function()
@@ -30,7 +30,7 @@ for _,name in ipairs({"ArionFreecamFinal", "ArionFreecamModular", "ArionFreecamL
 end
 
 local R={connections={},closed=false,renderBound=false,moveBound=false,hidden={},
-    deathConnection=nil,restoreOnRespawn=false}
+    restoreOnRespawn=false}
 local S={
     active=false, speed=24, sensitivity=.005, smooth=true, smoothStrength=16,
     pos=nil, pitch=0, yaw=0, cam=nil, saved=nil, axis=Vector2.zero,
@@ -91,17 +91,30 @@ local function safe(callback)
     return function(...)
         if R.closed then return end
         local ok,err=pcall(callback,...)
-        if not ok then warn("[Arion v8.4.0] "..tostring(err)) end
+        if not ok then warn("[Arion v9.0.0-rc1] "..tostring(err)) end
     end
 end
 -- Historial de sesión. Los perfiles persistentes solo usan valores escalares.
 local V={past={},future={},profiles={},marks={},route={},changed={},buttons={},guides={}}
 local function tap(obj,callback)
     return add(obj.Activated,safe(function()
+        if V.pulse then V.pulse(obj) end
         if V.act and not V.skip[obj] then V.act(callback,obj.Name) else callback() end
     end))
 end
 V.skip={}
+V.animations=setmetatable({},{__mode="k"})
+function V.pulse(obj)
+    if S.mode==3 or not V.settings or V.settings.reduceMotion or not TweenInfo then return end
+    pcall(function()
+        local scale=obj:FindFirstChildOfClass("UIScale") or make("UIScale",obj,{})
+        if V.animations[obj] then V.animations[obj]:Cancel() end
+        scale.Scale=.93
+        local t=game:GetService("TweenService"):Create(scale,TweenInfo.new(.18,Enum.EasingStyle.Quad),{Scale=1})
+        V.animations[obj]=t
+        t:Play()
+    end)
+end
 
 local function viewport()
     local size=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
@@ -171,7 +184,7 @@ if not attached and type(gethui)=="function" then
         attached=pcall(function() gui.Parent=dest end) and gui.Parent==dest
     end
 end
-if not attached then warn("[Arion v8.4.0] No fue posible crear ScreenGui");return end
+if not attached then warn("[Arion v9.0.0-rc1] No fue posible crear ScreenGui");return end
 local root=make("Frame",gui,{Name="Root",Size=UDim2.fromScale(1,1),
     BackgroundTransparency=1,Active=false,ZIndex=1})
 local look=make("Frame",root,{Name="LookArea",Size=UDim2.fromScale(1,1),
@@ -206,11 +219,11 @@ qFov.TextSize=13
 
 -- Solo una barra visible: sin tarjeta, titulo ni boton de cierre.
 -- El boton FOV del dock es el unico interruptor; su aspecto no cambia.
-local fovOverlay=make("Frame",root,{Name="FOVFloating",Size=px(320,32),
+local fovOverlay=make("Frame",root,{Name="FOVFloating",Size=px(320,44),
     Position=dim(.5,0,1,-16),BackgroundTransparency=1,BorderSizePixel=0,
     Visible=false,Active=true,ZIndex=43})
 fovOverlay.AnchorPoint=Vector2.new(.5,1)
--- Zona tactil transparente de 32 px: mas facil de manejar que el rail de 8 px.
+-- Zona tactil transparente de 44 px: mas facil de manejar que el rail de 8 px.
 local fovTouch=make("Frame",fovOverlay,{Name="FOVTouchTarget",Size=dim(1,-16,1,0),
     Position=px(8,0),BackgroundTransparency=1,BorderSizePixel=0,Active=true,ZIndex=45})
 local fovRail=panel(fovTouch,"FOVTrack",dim(1,-12,0,8),dim(0,6,.5,-4),C.line,46,4)
@@ -246,7 +259,7 @@ local cineZoomLabel=text(cine,"CineZoomLabel","Zoom 0%  /  neutro",px(172,18),px
 local menu=panel(root,"ArionPanel",px(304,458),px(69,11),C.bg,48,13)
 menu.Visible=false
 make("UIStroke",menu,{Color=C.line,Thickness=1,Transparency=.4})
-local header=text(menu,"PanelDrag","ARION   /   8.4",dim(1,-92,0,35),px(12,5),51,14,true)
+local header=text(menu,"PanelDrag","ARION   /   9 RC1",dim(1,-92,0,35),px(12,5),51,14,true)
 header.Active=true;header.TextColor3=C.accent
 local mini=button(menu,"Minimize","-",px(34,34),dim(1,-80,0,5),52)
 local close=button(menu,"Close","X",px(34,34),dim(1,-41,0,5),52,C.off)
@@ -311,7 +324,7 @@ local status=text(menu,"Status","Listo",dim(1,-20,0,31),dim(0,11,1,-36),52,10)
 status.TextColor3=C.muted
 local function notice(msg)
     status.Text=tostring(msg)
-    print("[Arion v8.4.0] "..tostring(msg))
+    print("[Arion v9.0.0-rc1] "..tostring(msg))
 end
 local function row(page,name,value,order)
     local item=button(page,name,value,dim(1,-5,0,44),px(0,0),52)
@@ -361,10 +374,10 @@ end
 local function restoreLighting()
     local old=S.lightBase
     if old then
-        pcall(function() Lighting.Brightness=old.Brightness end)
-        pcall(function() Lighting.ExposureCompensation=old.ExposureCompensation end)
-        pcall(function() Lighting.Ambient=old.Ambient end)
-        pcall(function() Lighting.OutdoorAmbient=old.OutdoorAmbient end)
+        for k,v in pairs(S.lightOwned or {}) do
+            pcall(function() if Lighting[k]==v then Lighting[k]=old[k] end end)
+        end
+        S.lightOwned=nil
     end
     if S.grade then pcall(function() S.grade:Destroy() end) end
     S.grade=nil; S.lightBase=nil
@@ -385,10 +398,19 @@ local function applyLighting()
     local newBrightness=math.max(0,base.Brightness*(1+1.15*lum-.76*dark))
     local exposure=math.clamp(base.ExposureCompensation+2.8*lum-3.7*dark,-5,5)
     local black=rgb(0,0,0)
-    pcall(function() Lighting.Brightness=newBrightness end)
-    pcall(function() Lighting.ExposureCompensation=exposure end)
-    pcall(function() Lighting.Ambient=base.Ambient:Lerp(black,dark*.98) end)
-    pcall(function() Lighting.OutdoorAmbient=base.OutdoorAmbient:Lerp(black,dark*.98) end)
+    S.lightOwned=S.lightOwned or {}
+    local function set(key,value)
+        pcall(function()
+            local expected=S.lightOwned[key]
+            if expected~=nil and Lighting[key]~=expected then return end
+            Lighting[key]=value
+            S.lightOwned[key]=Lighting[key]
+        end)
+    end
+    set("Brightness",newBrightness)
+    set("ExposureCompensation",exposure)
+    set("Ambient",base.Ambient:Lerp(black,dark*.98))
+    set("OutdoorAmbient",base.OutdoorAmbient:Lerp(black,dark*.98))
     S.grade.Brightness=math.clamp(.2*lum-.58*dark,-.85,.3)
     S.grade.Contrast=math.clamp(.12*math.abs(lum)+.24*dark,0,.5)
 end
@@ -564,7 +586,10 @@ recover.Visible=false;recover.TextTransparency=1;recover.BackgroundTransparency=
 
 -- V. MOTOR DE CAMARA (ejecuta solo si esta encendido).
 local Camera={render="ArionFreecamV7Render",action="ArionFreecamV7Move"}
+local touchVertical,holdCine={},{}
 local function resetInputs()
+    touchVertical,holdCine={},{}
+    pointer.drag=nil
     pointer.stick=nil;pointer.look=nil;pointer.lookAt=nil;pointer.mouseLook=false
     pointer.slider=nil;pointer.zoom=nil
     pointer.pageScroll=nil
@@ -577,46 +602,59 @@ local function currentHumanoid(character)
     if hum and hum.Parent and (hum.Health==nil or hum.Health>0) then return hum end
     return nil
 end
+-- El sujeto pertenece al juego. Solo reparamos la referencia local caducada
+-- al devolver una cámara normal, nunca un plano de espectador o una escena.
+function Camera.repair(cam,retired,hum,localSubject)
+    if not cam or workspace.CurrentCamera~=cam or cam.CameraType==Enum.CameraType.Scriptable then return end
+    local subject=cam.CameraSubject
+    if subject and subject~=retired and subject.Parent then return end
+    if subject and subject.Parent and (not subject:IsA("Humanoid") or subject.Health>0)
+        and subject.Parent~=R.removing and not (localSubject and subject==retired and subject.Parent~=player.Character) then return end
+    if hum and hum.Parent~=R.removing then
+        cam.CameraSubject=hum
+    elseif not R.closed then
+        R.restoreOnRespawn={cam=cam,retired=retired,localSubject=localSubject}
+    end
+end
+
 local function restoreCurrent(allowRespawn)
     local cam,old=S.cam,S.saved
     S.cam=nil;S.saved=nil
     if not cam or not old then return end
-    pcall(function()
-        if not cam.Parent then return end
-        cam.CFrame=old.cframe
-        cam.Focus=old.focus
-        cam.FieldOfView=old.fov
-        -- El Humanoid guardado puede haber muerto, aunque aun tenga Parent.
-        local hum=currentHumanoid(player.Character)
-        if old.subject and old.subject.Parent and not old.subject:IsA("Humanoid") then
-            cam.CameraSubject=old.subject
-        elseif hum then
-            cam.CameraSubject=hum
-            R.restoreOnRespawn=false
-        else
-            if old.subject and old.subject.Parent and not old.subject:IsA("Humanoid") then
-                cam.CameraSubject=old.subject
-            end
-            if allowRespawn then R.restoreOnRespawn=true end
-        end
-        -- Respetar también cámaras personalizadas.
-        cam.CameraType=old.kind
-    end)
+    -- Solo devolver propiedades cuyo último valor sigue siendo nuestro.
+    for _,key in ipairs(Camera.properties) do
+        pcall(function()
+            if old.written[key]~=nil and cam[key]==old.written[key] then cam[key]=old[key] end
+        end)
+    end
+    if allowRespawn then
+        pcall(Camera.repair,cam,old.subject,currentHumanoid(player.Character),old.localSubject)
+    end
 end
+Camera.properties={"CFrame","Focus","FieldOfView","CameraType"}
 local function attachCurrent()
     local cam=workspace.CurrentCamera
     if not cam then return false end
-    local current=player.Character
-    local hum=current and current:FindFirstChildOfClass("Humanoid")
-    if hum and hum.Health~=nil and hum.Health<=0 then return false end
     R.restoreOnRespawn=false
-    S.cam=cam
-    S.saved={kind=cam.CameraType,subject=cam.CameraSubject,
-        cframe=cam.CFrame,focus=cam.Focus,fov=cam.FieldOfView}
-    S.pos=cam.CFrame.Position
-    S.pitch,S.yaw=cam.CFrame:ToOrientation()
-    cam.CameraType=Enum.CameraType.Scriptable
+    local old={subject=cam.CameraSubject,written={}}
+    old.localSubject=old.subject and old.subject:IsA("Humanoid") and old.subject.Parent==player.Character
+    for _,key in ipairs(Camera.properties) do old[key]=cam[key] end
+    S.cam=cam;S.saved=old
+    -- Una cámara nueva necesita su propia copia de restauración, no un nuevo plano.
+    if not Camera.pose then
+        Camera.pose={CFrame=old.CFrame,Focus=old.Focus,FieldOfView=old.FieldOfView}
+        S.pos=old.CFrame.Position
+        S.pitch,S.yaw=old.CFrame:ToOrientation()
+    end
     return true
+end
+function Camera.publish(cam,key,value)
+    local old=S.saved
+    local before=cam[key]
+    -- Conservar el último aporte de otro controlador para devolverlo al salir.
+    if before~=old.written[key] then old[key]=before end
+    if before~=value then cam[key]=value end
+    old.written[key]=cam[key]
 end
 local function torso(p)
     local char=p and p.Character
@@ -651,6 +689,19 @@ end
 function V.valid(p)
     return p and p:IsA("BasePart") and p:IsDescendantOf(workspace)
 end
+function V.cancelMotion()
+    V.vehicle=nil;V.play=nil;V.picking=nil;V.last=nil
+    V.chassis=nil;V.connected=nil;V.arm=nil;V.velocity=Vector3.zero
+end
+function V.track(p)
+    V.cancelMotion()
+    V.vehicle=p
+    S.cineHeld={}
+    if not S.drone then S.profile="Dron urbano" end
+    S.drone=true
+    S.locked=false;S.watch=nil
+    refreshUI()
+end
 function V.pick(i)
     local cam=workspace.CurrentCamera
     if not cam then return end
@@ -662,17 +713,7 @@ function V.pick(i)
         local model=p:FindFirstAncestorOfClass("Model")
         p=(model and model:FindFirstChildWhichIsA("VehicleSeat",true)) or p.AssemblyRootPart or p
     end
-    V.last=nil
-    V.vehicle=p
-    S.zoom=false;S.cineHeld={}
-    if not S.drone then S.profile="Dron urbano" end
-    S.drone=true
-    V.velocity=Vector3.zero
-    V.picking=nil
-    V.play=nil
-    S.locked=false;S.watch=nil
-    S.panelOpen=true
-    refreshUI()
+    V.track(p)
 end
 function V.limit(origin,dest)
     local d=dest-origin
@@ -698,24 +739,80 @@ function V.curve(x)
     if V.settings.ease==2 then return x*x*(3-2*x) end
     return .5-.5*math.cos(math.pi*x)
 end
+-- Hermite monótono por eje. Tangente común en cada unión, sin salir
+-- de la caja del segmento. No se reinicia la curva de tiempo en cada punto.
+function V.routeAxis(a,b,c,d,t)
+    local left,mid,right=b-a,c-b,d-c
+    local m=left*mid>0 and 2*left*mid/(left+mid) or 0
+    local n=mid*right>0 and 2*mid*right/(mid+right) or 0
+    return b+t*(m+t*(3*mid-2*m-n+t*(m+n-2*mid)))
+end
+function V.sampleRoute(path,time,loop)
+    local count=#path
+    local u=time*(loop and count or count-1)
+    local k=math.min(loop and count or count-1,1+math.floor(u))
+    local f=u-k+1
+    local l=k==count and 1 or k+1
+    local a=path[k>1 and k-1 or (loop and count or 1)].Position
+    local b,c=path[k].Position,path[l].Position
+    local d=path[l<count and l+1 or (loop and 1 or count)].Position
+    local axis=V.routeAxis
+    local p=Vector3.new(axis(a.X,b.X,c.X,d.X,f),axis(a.Y,b.Y,c.Y,d.Y,f),axis(a.Z,b.Z,c.Z,d.Z,f))
+    local pose=path[k]:Lerp(path[l],f)
+    return pose+(p-pose.Position)
+end
+function V.directedView(dt)
+    local s=V.settings
+    if not s.director then V.shotTime=0;V.shotIndex=0;return s.view end
+    if not s.holdShot then
+        V.shotTime=(V.shotTime or 0)+dt
+        if V.shotTime>=s.shotSeconds then
+            V.shotTime=V.shotTime%s.shotSeconds
+            V.shotIndex=((V.shotIndex or 0)+1)%4
+        end
+    end
+    local n=V.shotIndex or 0
+    if s.reverseShots then n=-n end
+    return (s.view-1+n)%4+1
+end
+function V.interrupt()
+    if V.vehicle or V.play then
+        V.cancelMotion()
+        refreshUI()
+    end
+end
 function V.auto(cam,dt)
+    if not V.vehicle and not V.play then return false end
+    if S.watch or S.locked or S.axis.Magnitude>.12 or S.rise or S.fall
+        or key("A")+key("D")+key("S")+key("W")+key("E")+key("Q")>0
+        or cineKey("right")+cineKey("left")+cineKey("up")+cineKey("down")+cineKey("back")+cineKey("forward")>0 then
+        V.interrupt()
+        return false
+    end
     local s,t=V.settings,V.play
-    local cf
+    local cf,focus
     if t then
+        if #V.route<2 then V.interrupt();return false end
         if t.paused then return true end
-        t.time=math.min(1,t.time+dt*s.rate/s.seconds)
-        local u=V.curve(t.time)*(#V.route-1)
-        local k=math.min(#V.route-1,1+math.floor(u))
-        local f=u-k+1
-        cf=V.route[k]:Lerp(V.route[k+1],f*f*(3-2*f))
-        if t.time>=1 then V.play=nil;refreshUI() end
+        if not t.start then t.start=cam.CFrame;t.intro=0;t.loop=s.loopRoute end
+        if t.intro<1 then
+            t.intro=math.min(1,t.intro+dt/.45)
+            cf=t.start:Lerp(V.route[1],t.intro*t.intro*(3-2*t.intro))
+        else
+            t.time=t.time+dt*s.rate/s.seconds
+            if t.loop then t.time=t.time%1 else t.time=math.min(1,t.time) end
+            cf=V.sampleRoute(V.route,t.loop and t.time or V.curve(t.time),t.loop)
+            if t.time>=1 then V.play=nil;refreshUI() end
+        end
     elseif V.vehicle then
-        if not V.valid(V.vehicle) then V.vehicle=nil;V.connected=nil;V.last=nil;refreshUI();notice("Objetivo perdido");return false end
+        if not V.valid(V.vehicle) then V.interrupt();notice("Objetivo perdido");return false end
         local obj=V.vehicle
         -- Filtrar el marco del vehículo antes de calcular la cámara.
         local v=obj.AssemblyLinearVelocity*Vector3.new(1,0,1)
         if V.last~=obj or (V.anchor-obj.Position).Magnitude>160 then
             V.last=obj
+            V.shotTime=0;V.shotIndex=0;V.angle=0;V.viewNow=nil
+            V.blendFrom=cam.CFrame;V.blendTime=0
             V.connected=obj:GetConnectedParts(true)
             V.chassis=nil
             if obj:IsA("VehicleSeat") then
@@ -745,40 +842,63 @@ function V.auto(cam,dt)
         V.anchor=V.anchor:Lerp(obj.Position,1-math.exp(-dt*14))
         local aim=V.anchor
         local base=CFrame.lookAt(aim,aim+heading)
-        if s.view==4 then V.angle=(V.angle or 0)+dt*math.rad(s.spin) end
-        local a=({0,math.pi/2,math.pi,V.angle or 0})[s.view]
+        local view=V.directedView(dt)
+        if V.viewNow~=view then
+            -- Mantener el radio al girar de frente a espalda. Interpolar los
+            -- brazos cartesianos atravesaría el sujeto en cambios de 180°.
+            V.viewNow=view
+            V.orbitStart=V.angle
+        end
+        if view==4 then V.orbitStart=(V.orbitStart+dt*math.rad(s.spin))%(2*math.pi) end
+        local goalAngle=view==4 and V.orbitStart or (view-1)*math.pi/2
+        local turn=(goalAngle-V.angle+math.pi)%(2*math.pi)-math.pi
+        V.angle=(V.angle+math.clamp(turn*(1-math.exp(-dt*s.response)),-4*dt,4*dt))%(2*math.pi)
+        local a=V.angle
         local arm=base:PointToWorldSpace(Vector3.new(math.sin(a)*s.radius,s.height,math.cos(a)*s.radius))-aim
         V.arm=(V.arm or arm):Lerp(arm,1-math.exp(-dt*s.response))
         local pos=V.limit(aim,aim+V.arm)
         if (pos-aim).Magnitude<.1 then return true end
         -- Acercar de inmediato ante paredes y volver a abrir el plano gradualmente.
         V.arm=pos-aim
-        local lookAt=aim+V.filtered*math.min(.08,s.radius*.2/math.max(1,speed))
+        local lookAt=aim+V.filtered*math.min(s.lead,s.radius*.25/math.max(1,speed))
         if (lookAt-pos).Magnitude<.01 then return true end
-        local tilt=math.rad((2-s.frame)*S.baseFov*.22)
+        local size=S.cam.ViewportSize
+        local aspect=size and size.X/math.max(1,size.Y) or 1.78
+        local fov=math.clamp(S.baseFov*(S.zoom and S.zoomFactor or 1),5,120)
+        local tilt=math.atan((s.frame-2)*math.tan(math.rad(fov)*.5)*aspect/3)
         local flat=lookAt-pos
         if math.abs(flat.X)+math.abs(flat.Z)<.001 then lookAt=lookAt+Vector3.new(0,0,-.01) end
         cf=CFrame.lookAt(pos,lookAt)*CFrame.Angles(0,tilt,0)
+        focus=lookAt
+        if V.blendFrom then
+            V.blendTime=math.min(1,V.blendTime+dt/.45)
+            local f=V.blendTime
+            cf=V.blendFrom:Lerp(cf,f*f*(3-2*f))
+            local safe=V.limit(cam.CFrame.Position,cf.Position)
+            cf=cf+(safe-cf.Position)
+            if f>=1 then V.blendFrom=nil end
+        elseif s.autoFrame and size and size.X>1 and size.Y>1 and S.cam.WorldToViewportPoint then
+            local pixel,visible=S.cam:WorldToViewportPoint(lookAt)
+            if visible and math.abs(pixel.X/size.X-(s.frame+1)/6)<.018 and math.abs(pixel.Y/size.Y-.5)<.018 then
+                -- Dentro del margen, amortiguar microgiros sin frenar el movimiento.
+                local prior=cam.CFrame+(pos-cam.CFrame.Position)
+                cf=prior:Lerp(cf,1-math.exp(-dt*9))
+            end
+        end
     else return false end
     local pos=t and V.limit(cam.CFrame.Position,cf.Position) or cf.Position
     cf=cf+(pos-cf.Position)
     S.pos=pos
     S.pitch,S.yaw=cf:ToOrientation()
     cam.CFrame=cf
-    cam.Focus=CFrame.new(pos+cf.LookVector*18)
+    cam.Focus=CFrame.new(focus or (pos+cf.LookVector*18))
     cam.FieldOfView=math.clamp(S.baseFov*(S.zoom and S.zoomFactor or 1),5,120)
     return true
 end
 
-local function updateCamera(dt)
-    if not S.active then return end
-    if workspace.CurrentCamera~=S.cam then
-        restoreCurrent(false)
-        if not attachCurrent() then return end
-    end
-    local cam=S.cam
-    if not cam then return end
-    if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable end
+-- Tanto manual como automático integran sobre la pose privada. Un controlador
+-- previo del juego no desplaza el origen del suavizado entre fotogramas.
+function Camera.integrate(cam,dt)
     if V.auto(cam,math.clamp(dt,0,.1)) then return end
     V.previous=cam.CFrame.Position
     local rotation=CFrame.fromOrientation(S.pitch,S.yaw,0)
@@ -815,13 +935,62 @@ local function updateCamera(dt)
     end
     local blend=S.smooth and (1-math.exp(-S.smoothStrength*dtCap)) or 1
     cam.CFrame=blend>=1 and goal or cam.CFrame:Lerp(goal,blend)
-    if V.settings.avoid and S.drone then
+    if V.settings.avoid and (S.drone or V.settings.manualAvoid) then
         local at=V.limit(V.previous or cam.CFrame.Position,cam.CFrame.Position)
         if (at-cam.CFrame.Position).Magnitude>.001 then S.pos=at end
         cam.CFrame=cam.CFrame+(at-cam.CFrame.Position)
     end
     cam.Focus=CFrame.new(aim or (cam.CFrame.Position+cam.CFrame.LookVector*18))
     cam.FieldOfView=math.clamp(S.baseFov*(S.zoom and S.zoomFactor or 1),5,120)
+end
+function Camera.priority()
+    if V.settings.lateCamera then return Enum.RenderPriority.Last.Value end
+    return Enum.RenderPriority.Camera.Value+1
+end
+function Camera.bind()
+    local priority=Camera.priority()
+    if R.renderBound then
+        if priority==Camera.boundPriority then return end
+        Run:UnbindFromRenderStep(Camera.render)
+        R.renderBound=false
+    end
+    Run:BindToRenderStep(Camera.render,priority,Camera.step)
+    Camera.boundPriority=priority
+    R.renderBound=true
+end
+local function updateCamera(dt)
+    if Camera.boundPriority~=Camera.priority() and not Camera.rebinding then
+        Camera.rebinding=true
+        task.defer(function()
+            Camera.rebinding=false
+            if not S.active or R.closed then return end
+            local ok,err=pcall(Camera.bind)
+            if not ok then Camera.stop();warn("[Arion] Prioridad: "..tostring(err)) end
+        end)
+    end
+    if workspace.CurrentCamera~=S.cam then
+        restoreCurrent(false)
+        if not attachCurrent() then return end
+    end
+    local cam,pose=S.cam,Camera.pose
+    if not cam then return end
+    Camera.integrate(pose,dt)
+    local fov=pose.FieldOfView
+    if V.lensFov then fov=V.lensFov(fov,dt) end
+    if not S.active or S.cam~=cam or workspace.CurrentCamera~=cam then return end
+    Camera.publish(cam,"CameraType",Enum.CameraType.Scriptable)
+    Camera.publish(cam,"CFrame",pose.CFrame)
+    Camera.publish(cam,"Focus",pose.Focus)
+    Camera.publish(cam,"FieldOfView",math.clamp(fov,5,120))
+end
+function Camera.step(dt)
+    if R.closed or not S.active then return end
+    local good,errorMessage=pcall(updateCamera,dt)
+    if not good then
+        warn("[Arion] Motor de cámara: "..tostring(errorMessage))
+        Camera.stop()
+        notice("Cámara detenida: error de motor")
+    end
 end
 function Camera.stop()
     V.vehicle=nil;V.play=nil;V.picking=nil;V.last=nil;V.arm=nil;V.chassis=nil;V.connected=nil;V.velocity=Vector3.zero
@@ -834,13 +1003,11 @@ function Camera.stop()
         R.moveBound=false
     end
     S.active=false
-    if R.deathConnection then
-        pcall(function() R.deathConnection:Disconnect() end)
-        R.deathConnection=nil
-    end
-    resetInputs()
+    V.fovOut=nil;V.dolly=nil;V.lastEye=nil
+    Camera.pose=nil
     restoreCurrent(true)
-    if refreshUI then refreshUI() end
+    pcall(resetInputs)
+    if refreshUI and not R.closed then refreshUI() end
 end
 function Camera.start()
     if S.active then return true end
@@ -864,62 +1031,41 @@ function Camera.start()
         Enum.PlayerActions.CharacterJump)
     end)
     R.moveBound=actionOK
-    if not actionOK then warn("[Arion v8.4.0] Accion PC no vinculada: "..tostring(actionError)) end
-    local runOK,runErr=pcall(function()
-        Run:BindToRenderStep(Camera.render,Enum.RenderPriority.Camera.Value+1,function(dt)
-            local good,errorMessage=pcall(updateCamera,dt)
-            if not good then
-                warn("[Arion v8.4.0] Motor de camara: "..tostring(errorMessage))
-                Camera.stop()
-                notice("Camara detenida: error de motor")
-            end
-        end)
-    end)
+    if not actionOK then warn("[Arion v9.0.0-rc1] Accion PC no vinculada: "..tostring(actionError)) end
+    local runOK,runErr=pcall(Camera.bind)
     if not runOK then
         notice("No se pudo iniciar: "..tostring(runErr))
         Camera.stop()
         return false
     end
-    R.renderBound=true;S.active=true
-    local hum=currentHumanoid(player.Character)
-    if hum and hum.Died then
-        R.deathConnection=hum.Died:Connect(function()
-            if R.closed or not S.active then return end
-            Camera.stop()
-            R.restoreOnRespawn=currentHumanoid(player.Character)==nil
-            notice("Personaje muerto: camara liberada; se restaurara al reaparecer")
-        end)
-    end
+    S.active=true
     if refreshUI then refreshUI() end
-    notice("Camara activa")
+    notice("Cámara activa")
     return true
 end
 
--- El personaje puede morir durante freecam; el sujeto antiguo no es reutilizable.
+-- El ciclo del avatar no determina el de la cámara. Mantener ruta, plano,
+-- controles y sesión, incluso si el juego tarda en reponer CurrentCamera.
 add(player.CharacterRemoving,function(character)
-    if R.closed or not S.active then return end
-    Camera.stop()
-    R.restoreOnRespawn=(player.Character==character or currentHumanoid(player.Character)==nil)
-    notice("Personaje reemplazado: camara liberada")
+    if R.closed then return end
+    R.removing=character
+    if S.active then
+        if pointer.slider or pointer.zoom then pcall(V.finish) end
+        resetInputs();V.velocity=Vector3.zero
+    end
 end)
 add(player.CharacterAdded,function(character)
-    if not R.restoreOnRespawn then return end
+    R.removing=nil
+    local pending=R.restoreOnRespawn
+    if not pending or R.closed or S.active then return end
     task.defer(function()
-        if R.closed or not R.restoreOnRespawn or S.active then return end
-        local hum=currentHumanoid(character)
-        if not hum then
-            local ok,result=pcall(function() return character:WaitForChild("Humanoid",8) end)
-            if ok and result and result.Parent and
-                (result.Health==nil or result.Health>0) then hum=result end
+        if R.closed or R.restoreOnRespawn~=pending then return end
+        if not currentHumanoid(character) then
+            pcall(function() character:WaitForChild("Humanoid",8) end)
         end
-        if R.closed or not R.restoreOnRespawn or S.active or player.Character~=character then return end
-        local cam=workspace.CurrentCamera
-        if not cam or not hum then return end
-        pcall(function()
-            cam.CameraSubject=hum
-            cam.CameraType=Enum.CameraType.Custom
-        end)
+        if R.closed or R.restoreOnRespawn~=pending or S.active or player.Character~=character then return end
         R.restoreOnRespawn=false
+        pcall(Camera.repair,pending.cam,pending.retired,currentHumanoid(character),pending.localSubject)
     end)
 end)
 
@@ -991,6 +1137,7 @@ local function watchStep(direction)
     if #roster==0 then notice("No hay jugadores para observar");return end
     if not S.active and not Camera.start() then return end
     local index=table.find(roster,S.watch) or (direction>0 and 0 or 1)
+    S.locked=false;V.cancelMotion()
     S.watch=roster[(index-1+direction)%#roster+1]
     S.offset=Vector3.new(0,3,12)
     if refreshUI then refreshUI() end
@@ -1009,9 +1156,9 @@ local function layout()
         menu.Position=px(8,11)
     end
     -- La pagina se adapta a la altura real, sin fijar 420 px en pantallas pequenas.
-    local compact=height<390
-    local top=compact and 150 or 170
-    tabs.Size=dim(1,-16,0,compact and 60 or 76)
+    local compact=height<348
+    local top=compact and 162 or 188
+    tabs.Size=dim(1,-16,0,compact and 70 or 96)
     local pageHeight=math.max(36,height-top-50)
     pageScrollZone.Position=dim(1,-30,0,top)
     for _,page in pairs(pages) do
@@ -1028,7 +1175,7 @@ local function layout()
     end
     -- En portrait, el control FOV se eleva por encima del pad de movimiento.
     local portrait=size.X<520 and size.Y>size.X
-    fovOverlay.Size=px(math.clamp(size.X-280,150,340),32)
+    fovOverlay.Size=px(math.clamp(size.X-280,150,340),44)
     fovOverlay.Position=dim(.5,0,1,portrait and -145 or -16)
     bound(launcher);bound(menu);bound(quick);bound(cine)
 end
@@ -1156,6 +1303,13 @@ local function clone(t)
     for k,v in pairs(t) do n[k]=v end
     return n
 end
+-- Las entradas del historial son inmutables. Solo se copian en profundidad al editar.
+function V.deep(value)
+    if type(value)~="table" then return value end
+    local result={}
+    for k,v in pairs(value) do result[k]=V.deep(v) end
+    return result
+end
 function V.inventory(on)
     if on==S.bag then return end
     local ok=pcall(function()
@@ -1169,7 +1323,8 @@ end
 function V.persist()
     if not V.disk then return end
     local ok=pcall(function()
-        local data=V.http:JSONEncode({version=1,profiles=V.profiles})
+        local data=V.http:JSONEncode({version=2,profiles=V.profiles})
+        assert(#data<200000)
         writefile(V.path,data)
         assert(readfile(V.path)==data)
     end)
@@ -1179,8 +1334,8 @@ function V.capture()
     local a=captureSnapshot()
     a.settings=clone(V.settings)
     a.profiles=clone(V.profiles)
-    a.frame=S.active and S.cam and S.cam.CFrame or nil
-    a.focus=S.active and S.cam and S.cam.Focus or nil
+    a.frame=S.active and Camera.pose and Camera.pose.CFrame or nil
+    a.focus=S.active and Camera.pose and Camera.pose.Focus or nil
     a.bag=S.bag
     a.vehicle=V.vehicle
     a.route=clone(V.route)
@@ -1325,7 +1480,7 @@ function V.restore(shot)
     end
     search.Text=shot.searchText
     picker.Visible=shot.pickerOpen
-    S.lightBase=copy(shot.lightBase)
+    S.lightBase=nil
     if S.light~=0 or S.darkness~=0 then
         applyLighting()
     else
@@ -1341,8 +1496,8 @@ function V.restore(shot)
     if shot.active and Camera.start() then
         S.pos=shot.pos or S.pos
         S.pitch=shot.pitch;S.yaw=shot.yaw
-        if shot.frame then S.cam.CFrame=shot.frame;S.cam.Focus=shot.focus end
-        S.cam.FieldOfView=math.clamp(S.baseFov*(S.zoom and S.zoomFactor or 1),5,120)
+        if shot.frame then Camera.pose.CFrame=shot.frame;Camera.pose.Focus=shot.focus end
+        Camera.pose.FieldOfView=math.clamp(S.baseFov*(S.zoom and S.zoomFactor or 1),5,120)
         V.vehicle=V.valid(shot.vehicle) and shot.vehicle or nil
         V.play=shot.play and clone(shot.play)
     end
@@ -1354,84 +1509,59 @@ function V.restore(shot)
 
 end
 
--- Brillo local sobre piezas compatibles. Nunca cambiar materiales físicos.
--- Una copia por pieza modificada. Nunca crear recubrimientos ni cambiar Transparency.
-V.finishes={
-    {name="Vidrio",material=Enum.Material.Glass,tone=rgb(195,229,255),reflection=.99,tint=.08},
-    {name="Aceite",material=Enum.Material.SmoothPlastic,tone=rgb(109,171,219),reflection=.94,tint=.19},
-    {name="Caramelo",material=Enum.Material.Glass,tone=rgb(255,169,78),reflection=.85,tint=.28}
-}
-V.shadeQueue={}
-V.shadePending={}
-V.shadeFirst=1
-V.shadeLast=0
+-- Crystal: reflejo limitado. No cambiar Material (afecta al rozamiento),
+-- variantes, texturas, propiedades físicas ni el color de las piezas.
+do
+V.finishes={{name="Vidrio",reflection=.46},{name="Aceite",reflection=.30},
+    {name="Caramelo",reflection=.21}}
 V.shadeCounts={people=0,blocks=0}
-
+V.quality=2
+local work,stream,pending={},{},{}
+local enabled,signature=false,nil
+local effects,outlines={},{}
+local dirty=false
 function V.restoreMaterial(part)
-    local original=V.changed[part]
-    if not original then return end
+    local data=V.changed[part]
+    if not data then return end
     V.changed[part]=nil
-    if original.group then V.shadeCounts[original.group]=math.max(0,V.shadeCounts[original.group]-1) end
-    for key,value in pairs(original.visual) do
-        pcall(function() part[key]=value end)
-    end
-    pcall(function() part.CustomPhysicalProperties=original.physics end)
+    V.shadeCounts[data.group]=V.shadeCounts[data.group]-1
+    dirty=true
+    pcall(function()
+        if part.Reflectance==data.last then part.Reflectance=data.base end
+    end)
 end
-
-function V.stopMaterialQueue()
-    if V.timer then V.timer:Disconnect();V.timer=nil end
-    V.shadeQueue={};V.shadePending={}
-    V.shadeFirst=1;V.shadeLast=0
-end
-
-function V.clear()
-    V.stopMaterialQueue()
-    for part in pairs(V.changed) do V.restoreMaterial(part) end
-end
-
 function V.materialGroup(part)
     local ancestor=part.Parent
     while ancestor and ancestor~=workspace do
-        if ancestor:IsA("Model") and ancestor:FindFirstChildOfClass("Humanoid") then
-            return "people"
-        end
+        if ancestor:IsA("Model") and ancestor:FindFirstChildOfClass("Humanoid") then return "people" end
         ancestor=ancestor.Parent
     end
     return "blocks"
 end
-
 function V.applyMaterial(part)
-    if not part or not part:IsA("BasePart") or part:IsA("Terrain") then return end
-    local group=V.materialGroup(part)
     local s=V.settings
+    local group=V.materialGroup(part)
     local power=s[group.."Power"]
-    if not part:IsDescendantOf(workspace) or not s[group] or power<=0 then
+    local data=V.changed[part]
+    if not s[group] or power<=0 or part.Transparency>=1 or not part:IsDescendantOf(workspace) then
         V.restoreMaterial(part)
         return
     end
-    local original=V.changed[part]
-    if not original then
-        original={
-            visual={Material=part.Material,MaterialVariant=part.MaterialVariant,
-                Reflectance=part.Reflectance,Color=part.Color},
-            physics=part.CustomPhysicalProperties,
-            physicalBaseline=part.CurrentPhysicalProperties
-        }
-        V.changed[part]=original
-    end
-    local style=V.finishes[s[group.."Finish"]]
-    if not original.physics then part.CustomPhysicalProperties=original.physicalBaseline end
-    part.Material=style.material
-    part.MaterialVariant=""
-    part.Reflectance=math.max(original.visual.Reflectance,style.reflection*power)
-    -- Se conserva el color original: sin tinte ni pérdida de saturación.
-    if original.group~=group then
-        if original.group then V.shadeCounts[original.group]=math.max(0,V.shadeCounts[original.group]-1) end
-        original.group=group
+    if data and part.Reflectance~=data.last then return end -- el juego retomó el control
+    if data and group~=data.group then V.restoreMaterial(part);data=nil end
+    local base=data and data.base or part.Reflectance
+    local factor=group=="people" and 1.3 or 1
+    local value=math.max(base,V.finishes[s[group.."Finish"]].reflection*power*factor)
+    if value==base then V.restoreMaterial(part);return end
+    if part.Reflectance~=value then part.Reflectance=value end
+    if not data then
+        data={base=base,group=group}
+        V.changed[part]=data
         V.shadeCounts[group]=V.shadeCounts[group]+1
+        dirty=true
     end
+    data.last=part.Reflectance
 end
-
 function V.drawMaterialCounts()
     for _,group in ipairs({"people","blocks"}) do
         local button=V.buttons[group]
@@ -1444,65 +1574,251 @@ function V.drawMaterialCounts()
     end
 end
 
-function V.queueMaterial(part)
-    -- Compatibilidad con llamadas anteriores: aplicar inmediatamente.
-    if not part or not part:IsA("BasePart") or part:IsA("Terrain") then return end
-    V.shadePending[part]=nil
-    local ok=pcall(V.applyMaterial,part)
-    if not ok then V.restoreMaterial(part) end
+
+local function resetQueue()
+    work,stream,pending={},{},{}
 end
-
-function V.sync()
-    V.stopMaterialQueue()
-    local s=V.settings
-    local enabledPeople=s.people and s.peoplePower>0
-    local enabledBlocks=s.blocks and s.blocksPower>0
-    if not enabledPeople and not enabledBlocks then
-        for part in pairs(V.changed) do V.restoreMaterial(part) end
-        V.drawMaterialCounts()
-        return
+local function push(items)
+    if #items>0 then work[#work+1]={items=items,i=1} end
+end
+function V.queueMaterial(part)
+    if enabled and not pending[part] then
+        stream[#stream+1]=part
+        pending[part]=true
     end
-
-    -- Prepara la lista completa y cambia sus propiedades sin ceder el fotograma.
-    local people,blocks={},{}
-    for _,part in ipairs(workspace:GetDescendants()) do
-        if part:IsA("BasePart") and not part:IsA("Terrain") then
-            local group=V.materialGroup(part)
-            if group=="people" and enabledPeople then
-                people[#people+1]=part
-            elseif group=="blocks" and enabledBlocks then
-                blocks[#blocks+1]=part
+end
+local function visit(part)
+    if not part.Parent then return end
+    if part:IsA("BasePart") and not part:IsA("Terrain") then V.applyMaterial(part) end
+end
+local function batch()
+    local stop=os.clock()+.00035+.00025*V.quality
+    for _=1,32+48*V.quality do
+        if not enabled then
+            local part=next(V.changed)
+            if not part then break end
+            V.restoreMaterial(part)
+        elseif #stream>0 then
+            local item=table.remove(stream)
+            pending[item]=nil
+            if item:IsA("Model") then push(item:GetChildren())
+            elseif not pcall(visit,item) then V.restoreMaterial(item) end
+        else
+            local frame=work[#work]
+            if not frame then break end
+            local item=frame.items[frame.i]
+            frame.i=frame.i+1
+            if frame.i>#frame.items then work[#work]=nil end
+            if item.Parent then
+                if not pcall(visit,item) then V.restoreMaterial(item) end
+                push(item:GetChildren())
             end
         end
+        if os.clock()>=stop then break end
     end
-    for part in pairs(V.changed) do
-        local group=V.materialGroup(part)
-        local active=(group=="people" and enabledPeople) or (group=="blocks" and enabledBlocks)
-        if not active or not part:IsDescendantOf(workspace) then V.restoreMaterial(part) end
+end
+function V.sync()
+    local s=V.settings
+    local token=table.concat({s.people and s.peoplePower or 0,s.blocks and s.blocksPower or 0,
+        s.peopleFinish,s.blocksFinish},":")
+    if token==signature then return end
+    signature=token
+    resetQueue()
+    enabled=(s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0)
+    if enabled then
+        push(workspace:GetChildren())
+        local subject=(S.locked and S.target) or S.watch or player
+        if subject.Character then push(subject.Character:GetChildren()) end
+        if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
     end
-    for _,list in ipairs({people,blocks}) do
-        for _,part in ipairs(list) do
-            if not pcall(V.applyMaterial,part) then V.restoreMaterial(part) end
-        end
-    end
+    batch()
     V.drawMaterialCounts()
 end
+add(workspace.DescendantAdded,function(item)
+    if not enabled then return end
+    if item:IsA("Humanoid") and item.Parent then V.queueMaterial(item.Parent)
+    elseif item:IsA("BasePart") then V.queueMaterial(item) end
+end)
+add(workspace.DescendantRemoving,function(item)
+    if V.changed[item] then V.restoreMaterial(item) end
+end)
+local function release(t,key)
+    if t[key] then t[key]:Destroy();t[key]=nil end
+end
+local function purge(t)
+    for k in pairs(t) do release(t,k) end
+end
+function V.clear()
+    enabled=false;signature=nil
+    resetQueue()
+    for part in pairs(V.changed) do V.restoreMaterial(part) end
+    purge(effects);purge(outlines)
+end
 
-add(workspace.DescendantAdded,function(part)
-    if part:IsA("Humanoid") and part.Parent then
-        -- Reclasifica las piezas cuando el modelo de personaje ya tiene Humanoid.
-        for _,child in ipairs(part.Parent:GetDescendants()) do V.queueMaterial(child) end
-    elseif part:IsA("BasePart") then
-        V.queueMaterial(part)
+-- Viñeta sin descargas. Gradientes simétricos y diagonales con centro transparente.
+local layers={}
+local radius,soft,amount,lastZ
+local function shade(s,cam,dist,dt,point)
+    if not effects.shade then
+        effects.shade=make("Frame",root,{Name="ArionVignette",Size=dim(1,0,1,0),
+            BackgroundTransparency=1,Active=false,ZIndex=1})
+        layers={};radius=nil;amount=0;lastZ=nil
+        for i,angle in ipairs({0,90,45,135}) do
+            local plane=make("Frame",effects.shade,{Size=dim(1,0,1,0),BorderSizePixel=0,
+                BackgroundColor3=rgb(0,0,0),BackgroundTransparency=1,Active=false,ZIndex=1})
+            layers[i]={plane=plane,gradient=make("UIGradient",plane,{Rotation=angle,Offset=Vector2.zero})}
+        end
+    end
+    if radius~=s.vignetteRadius or soft~=s.vignetteSoft then
+        radius=s.vignetteRadius;soft=s.vignetteSoft
+        local width=.48-.24*radius
+        local key=NumberSequenceKeypoint.new
+        local middle=.5+.33*soft
+        local seq=NumberSequence.new({key(0,0),key(width*.5,middle),key(width,1),
+            key(1-width,1),key(1-width*.5,middle),key(1,0)})
+        for _,v in ipairs(layers) do v.gradient.Transparency=seq end
+    end
+    local style=s.lensShade
+    local z=math.clamp((90-cam.FieldOfView)/65,0,1)
+    local near=dist and math.clamp((36-dist)/32,0,1) or 0
+    local speed=math.min(1,math.abs(z-(lastZ or z))/math.max(dt,.001))
+    lastZ=z
+    local gain=style==1 and .62 or style==3 and 1.12 or .85
+    if style>=4 then gain=.44+.74*(z+near-z*near)+(style==6 and .2*speed or 0) end
+    local target=math.min(.8,s.vignettePower*gain)
+    local alpha=1-math.exp(-6*dt)
+    if math.abs(target-amount)>.001 then amount=amount+(target-amount)*alpha end
+    local x,y=0,0
+    if style==5 and point then
+        local p,inView=cam:WorldToViewportPoint(point)
+        if inView then
+            x=math.clamp(p.X/math.max(cam.ViewportSize.X,1)-.5,-.09,.09)
+            y=math.clamp(p.Y/math.max(cam.ViewportSize.Y,1)-.5,-.09,.09)
+        end
+    end
+    for i,v in ipairs(layers) do
+        local weight=i<=2 and (style==2 and .08 or .56) or (style==2 and 1 or .48)
+        local value=1-weight*amount
+        if math.abs(v.plane.BackgroundTransparency-value)>.0005 then v.plane.BackgroundTransparency=value end
+        local off=v.gradient.Offset
+        local offset=Vector2.new(x,y)
+        if (offset-off).Magnitude>.0005 then v.gradient.Offset=off:Lerp(offset,alpha) end
+    end
+end
+local looks={{.04,.02,.35},{.08,-.035,.51},{.11,.05,.67},{.12,.11,.95}}
+local function vision(s,cam,primary)
+    local preset=looks[s.visionLook]
+    local power=s.visionPower
+    effects.grade=effects.grade or make("ColorCorrectionEffect",Lighting,{Name="ArionDefinition"})
+    effects.grade.Contrast=preset[1]*power
+    effects.grade.Saturation=preset[2]*power
+    local selected={}
+    if primary and primary:IsDescendantOf(workspace) then selected[primary]=true end
+    if V.quality>0 then
+        local candidates={}
+        for _,p in ipairs(Players:GetPlayers()) do
+            local pos=torso(p)
+            if pos and p.Character~=primary and p.Character:IsDescendantOf(workspace) then
+                local d=(pos-cam.CFrame.Position).Magnitude
+                if d<70 then table.insert(candidates,{d=d,obj=p.Character}) end
+            end
+        end
+        table.sort(candidates,function(a,b) return a.d<b.d end)
+        for i=1,math.min(#candidates,V.quality==2 and 3 or 1) do selected[candidates[i].obj]=true end
+    end
+    for obj in pairs(outlines) do if not selected[obj] then release(outlines,obj) end end
+    for obj in pairs(selected) do
+        local h=outlines[obj]
+        if not h or not h.Parent then
+            h=make("Highlight",workspace,{Name="ArionEdge",Adornee=obj,FillTransparency=1,
+                DepthMode=Enum.HighlightDepthMode.Occluded})
+            outlines[obj]=h
+        end
+        h.OutlineColor=s.visionLook==4 and rgb(21,19,33) or rgb(245,244,238)
+        h.OutlineTransparency=1-power*preset[3]*(obj==primary and 1 or .72)
+    end
+end
+local samples,time,low,high={},0,0,0
+local function performance(dt,s)
+    if not s.adaptive then V.quality=2;low=0;high=0 end
+    time=time+dt
+    samples[#samples+1]=dt
+    if time<1 and #samples<512 then return end
+    table.sort(samples)
+    local n=#samples
+    local fps=n/math.max(time,.001)
+    local p95=samples[math.ceil(n*.95)]*1000
+    local p99=samples[math.ceil(n*.99)]*1000
+    if s.adaptive then
+        low=(fps<(V.quality==2 and 38 or 25) or p95>55) and low+time or 0
+        high=(fps>(V.quality==0 and 31 or 50) and p95<38) and high+time or 0
+        if low>=2 then V.quality=math.max(0,V.quality-1);low=0 end
+        if high>=6 then V.quality=math.min(2,V.quality+1);high=0 end
+    end
+    if V.statsLabel then
+        V.statsLabel.Text=string.format("%.0f FPS · p95/99 %.0f/%.0f ms · Q%d",fps,p95,p99,V.quality)
+    end
+    samples={};time=0
+end
+local tickVision,counts=0,0
+local function update(dt)
+    local s=V.settings
+    if not s or R.closed then return end
+    performance(dt,s)
+    if #work>0 or #stream>0 or (not enabled and next(V.changed)) then batch() end
+    counts=counts+dt
+    if dirty and counts>.2 then V.drawMaterialCounts();counts=0;dirty=false end
+    local cam=S.active and S.cam
+    if not cam or cam~=workspace.CurrentCamera or not (s.vignette or s.dof or s.ultraVision) then
+        purge(effects);purge(outlines);V.currentFocusDistance=nil;tickVision=0
+        return
+    end
+    dt=math.clamp(dt,0,.1)
+    local subject=(S.locked and S.target) or S.watch
+    local point,model
+    if V.valid(V.vehicle) then
+        point=V.vehicle.Position;model=V.vehicle:FindFirstAncestorOfClass("Model") or V.vehicle
+    elseif subject and subject.Character then
+        point=targetPosition(subject);model=subject.Character
+    end
+    local dist=point and (point-cam.CFrame.Position).Magnitude
+    V.currentFocusDistance=dist
+    if s.vignette then shade(s,cam,dist,dt,point) else release(effects,"shade") end
+    if s.dof and (not s.autoFocus or dist) then
+        local goal=math.clamp(s.autoFocus and dist or s.focusDistance,.1,500)
+        local dof=effects.dof or make("DepthOfFieldEffect",Lighting,{Name="ArionFocus",FocusDistance=goal})
+        effects.dof=dof
+        dof.FocusDistance=dof.FocusDistance+(goal-dof.FocusDistance)*(1-math.exp(-8*dt))
+        dof.InFocusRadius=math.clamp(dof.FocusDistance*.18,3,30)
+        dof.NearIntensity=.28*s.dofPower;dof.FarIntensity=.62*s.dofPower
+    else release(effects,"dof") end
+    if s.ultraVision and s.visionPower>0 then
+        tickVision=tickVision-dt
+        if tickVision<=0 then vision(s,cam,model);tickVision=.25 end
+    else purge(outlines);release(effects,"grade");tickVision=0 end
+end
+local fault=false
+add(Run.Heartbeat,function(dt)
+    if fault then return end
+    local ok,err=pcall(update,dt)
+    if not ok then
+        fault=true
+        warn("[Arion] Efectos suspendidos: "..tostring(err))
+        V.clear()
     end
 end)
-add(workspace.DescendantRemoving,function(part)
-    if V.changed[part] then V.restoreMaterial(part) end
-end)
+end
 do
-local defaults={people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
+local defaults={manualAvoid=false,liveY=0,lateCamera=false,liveKeys=false,reduceMotion=false,rainbow=true,liveSize=1,
+    wide=false,breath=false,dolly=false,dynamic=false,people=false,blocks=false,peopleFinish=1,blocksFinish=1,peoplePower=1,blocksPower=1,
     opacity=1,view=1,frame=2,radius=16,height=5,spin=24,response=6,
+    loopRoute=false,lead=.08,director=false,shotSeconds=6,holdShot=false,reverseShots=false,autoFrame=true,
     seconds=10,rate=1,ease=2,avoid=true,grid=false,center=false,margins=false}
+defaults.lensShade=4;defaults.visionLook=1
+defaults.vignette=false;defaults.ultraVision=false;defaults.dof=false
+defaults.adaptive=true;defaults.autoFocus=true;defaults.focusDistance=18
+defaults.vignettePower=.35;defaults.vignetteRadius=.9;defaults.vignetteSoft=.95
+defaults.visionPower=.55;defaults.dofPower=.3
 V.defaults=defaults
 V.settings=clone(defaults)
 V.slot=1
@@ -1510,7 +1826,7 @@ V.count=0
 S.bag=false
 S.profile="Libre"
 S.drone=false
-V.path="Arion_profiles_v8.json"
+V.path="Arion_profiles_v9.json"
 V.http=game:GetService("HttpService")
 local ranges={}
 local function control(page,key,title,order,fn)
@@ -1549,21 +1865,33 @@ local nameBox=make("TextBox",home,{Name="ProfileName",PlaceholderText="Nombre de
     TextSize=14,LayoutOrder=41,ZIndex=52})
 rounded(nameBox,8)
 local function capture()
-    local data={drone=S.drone,settings=clone(V.settings),values={},smooth=S.smooth,hud=S.otherHUD,bag=S.bag,
+    local data={locked=S.locked,drone=S.drone,settings=clone(V.settings),values={},smooth=S.smooth,hud=S.otherHUD,bag=S.bag,
         zoom=S.zoom,zoomValue=S.zoomValue,fov=S.fovOverlayOpen,quick=S.quickEnabled,aim=S.aim}
     for _,item in ipairs(sliders) do data.values[item.name]=item.value end
     return data
 end
-local function apply(name,data)
+local function apply(name,data,live)
     if not Camera.start() then return end
-    V.play=nil;V.vehicle=nil;V.last=nil;V.picking=nil;V.clean=nil;V.velocity=Vector3.zero
-    S.watch=nil;S.locked=false;S.mode=1;S.profile=name;S.screen=nil
+    if not live then
+        V.cancelMotion()
+        V.clean=nil
+        S.watch=nil;S.locked=false;S.mode=1;S.screen=nil
+    end
+    S.profile=name
     if data then
+        local old=V.settings
         V.settings=clone(data.settings)
-        for _,item in ipairs(sliders) do item.set(data.values[item.name],false);if not ranges[item.name] then item.set(data.values[item.name],true) end end
+        for _,k in ipairs({"lateCamera","liveKeys","liveSize","liveY","reduceMotion","rainbow"}) do V.settings[k]=old[k] end
+        for _,item in ipairs(sliders) do if item.name~="liveSize" and item.name~="liveY" then item.set(data.values[item.name],not ranges[item.name]) end end
         S.drone=data.drone;S.smooth=data.smooth;S.zoom=data.zoom;setZoom(data.zoomValue)
-        S.quickEnabled=data.quick;S.fovOverlayOpen=data.fov;S.aim=data.aim
-        hideGameHUD(data.hud);V.inventory(data.bag)
+        S.aim=data.aim
+        if not live then
+            S.quickEnabled=data.quick;S.fovOverlayOpen=data.fov
+            hideGameHUD(data.hud);V.inventory(data.bag)
+            S.locked=data.locked and torso(S.target)~=nil
+        elseif not V.play and not V.vehicle and not S.watch then
+            S.locked=data.locked and torso(S.target)~=nil
+        end
         S.panelOpen=false
     else
         local pro=name=="Cámara Pro"
@@ -1581,6 +1909,148 @@ local function apply(name,data)
         if not pro then S.tab="DRONE";V.settings.view=1;V.settings.avoid=true;pages.DRONE.CanvasPosition=Vector2.zero end
     end
     V.sync();refreshUI()
+end
+-- V9 / Controles de toma. Los atajos no abren el panel ni cambian la visibilidad.
+switch("MOVE","manualAvoid","Evitar obstáculos en libre",56)
+switch("UI","lateCamera","Compatibilidad · cámara tardía",31)
+switch("UI","liveKeys","Atajos de toma",32)
+switch("UI","reduceMotion","Reducir movimiento",33)
+switch("UI","rainbow","RGB · aro AR",34)
+slider("UI","liveY","Altura de atajos",37,0,1,100)
+slider("UI","liveSize","Escala rápida",35,1,1.3,100)
+switch("CINE","wide","Gran angular",75)
+switch("CINE","dolly","Dolly zoom · Lock",76)
+switch("CINE","breath","Respiración de lente",77)
+switch("CINE","dynamic","FOV dinámico",78)
+control("CINE","clearLens","↺ Restablecer óptica",79,function()
+    for _,key in ipairs({"wide","dolly","breath","dynamic","vignette","dof"}) do
+        V.settings[key]=false
+    end
+    V.dolly=nil
+    setZoom(.5)
+    fovSlider.set((120-70)/90,true)
+    V.sync()
+    refreshUI()
+end)
+function V.lensFov(fov,dt)
+    local cfg=V.settings
+    dt=math.clamp(dt,0,.1)
+    local pose=Camera.pose
+    local pos=pose and pose.CFrame.Position or S.pos
+    local speed=0
+    if pos and V.lastEye and dt>0 then speed=math.min(60,(pos-V.lastEye).Magnitude/dt) end
+    V.lastEye=pos
+    if cfg.wide then fov=math.min(116,fov*1.24) end
+    local subject=S.locked and S.target or S.watch
+    local aim=subject and targetPosition(subject)
+    if cfg.dolly and aim and pos then
+        local distance=math.max(.5,(aim-pos).Magnitude)
+        if not V.dolly or V.dolly.subject~=subject then
+            V.dolly={subject=subject,distance=distance}
+        end
+        fov=math.deg(2*math.atan(math.tan(math.rad(fov*.5))*V.dolly.distance/distance))
+    else V.dolly=nil end
+    if cfg.dynamic then fov=fov+speed*.12 end
+    if cfg.breath then fov=fov+.32*math.sin(os.clock()*1.8) end
+    fov=math.clamp(fov,5,120)
+    V.fovOut=(V.fovOut or fov)+(fov-(V.fovOut or fov))*(1-math.exp(-12*dt))
+    return V.fovOut
+end
+function V.quickUse(i)
+    if not S.active then return end
+    if i<=4 then
+        local p=V.profiles[i]
+        if p then apply(p.name,p.data,true) end
+    elseif i==5 then
+        local start=table.find(roster,S.target) or 0
+        for j=1,#roster do
+            local candidate=roster[(start+j-1)%#roster+1]
+            if torso(candidate) then
+                V.cancelMotion()
+                S.watch=nil
+                S.target=candidate
+                S.locked=true
+                pick.Text="Objetivo: @"..candidate.Name
+                break
+            end
+        end
+    else
+        S.locked=false
+        S.watch=nil
+        V.cancelMotion()
+    end
+    refreshUI()
+end
+do
+    local buttons={}
+    local keymap={One=1,Two=2,Three=3,Four=4,L=5,K=6}
+    local ring=launcher:FindFirstChildOfClass("UIStroke")
+    local timer=0
+    local lastColor=false
+    add(Run.Heartbeat,function(dt)
+        timer=timer+dt
+        if timer<.066 then return end
+        timer=0
+        if S.mode==1 and S.panelOpen and V.settings.rainbow and not V.settings.reduceMotion and V.quality~=0 and Color3.fromHSV then
+            ring.Color=Color3.fromHSV(os.clock()%5/5,.58,1)
+            lastColor=true
+        elseif lastColor then ring.Color=C.accent;lastColor=false end
+    end)
+    function V.liveLayout()
+        local clean=S.mode==3
+        local size=rootSize(root)
+        local span=math.clamp(math.floor((size.X-12)/6),46,math.floor(V.settings.liveSize*50))
+        local y=size.X<6*span+156 and 80 or 8
+        y=y+math.floor(math.max(0,size.Y-y-span-140)*V.settings.liveY)
+        for i,b in ipairs(buttons) do
+            b.Visible=S.active and V.settings.liveKeys and not S.panelOpen
+            b.Size=px(span-2,span-2)
+            b.Position=dim(.5,(i-4)*span,0,y)
+            b.Active=b.Visible
+            b.BackgroundColor3=(i==5 and S.locked or i<=4 and V.profiles[i] and V.profiles[i].name==S.profile) and C.on or C.bg
+            fadeTree(b,clean and 0 or V.profiles[i]==nil and i<=4 and .35 or S.quickOpacity)
+        end
+    end
+    for i,title in ipairs({"P1","P2","P3","P4","◎","×"}) do
+        local idx=i
+        local b=button(root,"Live"..i,title,px(46,46),px(0,0),36,C.bg)
+        b:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
+        b.TextSize=i>4 and 22 or 14
+        buttons[i]=b
+        local gesture
+        add(UIS.WindowFocusReleased,function() gesture=nil end)
+        add(b.InputBegan,function(input)
+            if input.UserInputType==Input.Touch and (not gesture or gesture.done) then
+                gesture={id=input,at=vec(input),time=os.clock()}
+            end
+        end)
+        add(UIS.InputChanged,function(input)
+            if gesture and not gesture.done and gesture.id==input and (vec(input)-gesture.at).Magnitude>10 then gesture.cancel=true end
+        end)
+        add(UIS.InputEnded,function(input)
+            if gesture and gesture.id==input then
+                local current=gesture
+                current.cancel=current.cancel or input.UserInputState==Enum.UserInputState.Cancel
+                current.done=true
+            end
+        end)
+        add(b.Activated,safe(function(input)
+            if input and input.UserInputType==Input.Touch and gesture then
+                if gesture.id~=input or gesture.cancel or (vec(input)-gesture.at).Magnitude>10 then return end
+                if os.clock()-gesture.time>.55 then
+                    if idx==5 then V.act(function() V.quickUse(6) end,"Release") end
+                    return
+                end
+            end
+            V.pulse(b)
+            V.act(function() V.quickUse(idx) end,b.Name)
+        end))
+    end
+    add(UIS.InputBegan,function(input,processed)
+        if processed or not S.active or not V.settings.liveKeys or UIS:GetFocusedTextBox() then return end
+        local idx=input.KeyCode and keymap[input.KeyCode.Name]
+        if idx then V.act(function() V.quickUse(idx) end,"Live"..idx) end
+    end)
 end
 control("HOME","Pro","Cámara Pro",2,function() apply("Cámara Pro") end)
 control("HOME","Drone","Dron urbano",3,function() apply("Dron urbano") end)
@@ -1622,7 +2092,7 @@ local function edit(op)
         end
         if op=="new" or op=="copy" then idx=#V.profiles+1 end
         if idx>32 then notice("Máximo 32 perfiles");return end
-        V.profiles[idx]={name=n,data=(op=="copy" or op=="rename") and p.data or capture()}
+        V.profiles[idx]={name=n,data=(op=="copy" or op=="rename") and V.deep(p.data) or capture()}
         if op=="new" or op=="update" or (op=="rename" and S.profile==p.name) then S.profile=n end
         V.slot=idx
     end
@@ -1680,6 +2150,30 @@ for i,group in ipairs({"people","blocks"}) do
         function(v) return string.format("Intensidad   %d%%",math.floor(v*100+.5)) end,
         function(v) V.settings[powerKey]=v end)
 end
+do
+    local function preset(key,title,values,order)
+        labels[key]={title,values}
+        control("SHADE",key,title,order,function()
+            V.settings[key]=V.settings[key]%#values+1
+            refreshUI()
+        end)
+    end
+    section(pages.SHADE,"ÓPTICA · CÁMARA ACTIVA",30)
+    switch("SHADE","vignette","Viñeta",31)
+    preset("lensShade","Estilo",{"Soft","Esquinas","Cinema","Adaptable","Foco","Dinámica"},32)
+    slider("SHADE","vignettePower","Intensidad",33,0,1,100)
+    slider("SHADE","vignetteRadius","Radio",35,.45,1,100)
+    slider("SHADE","vignetteSoft","Suavidad",37,0,1,100)
+    switch("SHADE","dof","Profundidad de campo",40)
+    switch("SHADE","autoFocus","Enfocar objetivo",41)
+    slider("SHADE","focusDistance","Foco manual",42,1,200,1)
+    slider("SHADE","dofPower","Desenfoque",44,0,1,100)
+    switch("SHADE","ultraVision","Ultra Vision",47)
+    preset("visionLook","Acabado",{"Natural","Cinema","Ultra","Anime"},48)
+    slider("SHADE","visionPower","Definición",49,0,1,100)
+    switch("SHADE","adaptive","Calidad adaptativa",52)
+    V.statsLabel=section(pages.SHADE,"Rendimiento",53)
+end
 for j,mode in ipairs({"auto","manual"}) do
     local m=mode
     control("DRONE",m,j==1 and "Tocar vehículo" or "Elegir pieza manualmente",j,function()
@@ -1695,8 +2189,25 @@ slider("DRONE","height","Altura",10,1,45,10)
 slider("DRONE","spin","Órbita °/s",12,-120,120,1)
 slider("DRONE","response","Respuesta",14,1,18,10)
 section(pages.DRONE,"RUTA",16)
+control("DRONE","trackPlayer","Seguir jugador elegido",0,function()
+    local char=S.target and S.target.Character
+    local part=char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso"))
+    if not V.valid(part) then notice("Elige un jugador disponible en Lock");return end
+    if Camera.start() then V.track(part);openPanel(false) end
+end)
+switch("DRONE","autoFrame","Encuadre estable",7)
+slider("DRONE","lead","Anticipación (s)",28,0,.35,100)
+switch("DRONE","loopRoute","Bucle al iniciar",27)
+section(pages.DRONE,"DIRECTOR",30)
+switch("DRONE","director","Director automático",31)
+switch("DRONE","holdShot","Mantener plano",32)
+switch("DRONE","reverseShots","Orden inverso",33)
+slider("DRONE","shotSeconds","Segundos por plano",34,2,30,1)
+control("DRONE","editPoint","Reemplazar último punto",36,function()
+    if not V.play and #V.route>0 and S.active and Camera.pose then V.route[#V.route]=Camera.pose.CFrame end
+end)
 local function current()
-    if Camera.start() then return S.cam.CFrame end
+    if Camera.start() then return Camera.pose.CFrame end
 end
 control("DRONE","key","Añadir punto",17,function()
     local cf=current();if cf and not V.play then table.insert(V.route,cf) end
@@ -1705,8 +2216,9 @@ control("DRONE","pop","Quitar último punto",18,function() if not V.play then ta
 control("DRONE","play","Reproducir",19,function()
     if #V.route<2 then notice("Se necesitan dos puntos");return end
     if Camera.start() then
-        V.vehicle=nil;S.watch=nil;S.locked=false
+        V.cancelMotion();S.watch=nil;S.locked=false
         V.play={time=0,paused=false}
+        openPanel(false)
     end
 end)
 control("DRONE","pause","Pausa",20,function() if V.play then V.play.paused=not V.play.paused end end)
@@ -1721,7 +2233,7 @@ for j=1,3 do
         local cf=V.marks[i]
         if cf and Camera.start() then
             V.play=nil;V.vehicle=nil;S.watch=nil;S.locked=false
-            S.cam.CFrame=cf;S.pos=cf.Position;S.pitch,S.yaw=cf:ToOrientation()
+            Camera.pose.CFrame=cf;S.pos=cf.Position;S.pitch,S.yaw=cf:ToOrientation()
         end
     end)
 end
@@ -1744,7 +2256,7 @@ local function validate(data,template,parent)
         assert(type(v)==type(template[k]))
         if type(v)=="table" then validate(v,template[k],k)
         elseif type(v)=="number" then
-            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3}})[k] or {0,1}
+            local r=parent=='values' and {0,1} or ranges[k] or ({view={1,4},aim={1,3},frame={1,3},ease={1,3},peopleFinish={1,3},blocksFinish={1,3},lensShade={1,6},visionLook={1,4}})[k] or {0,1}
             assert(v>=r[1] and v<=r[2] and (r[1]~=1 or ranges[k] or v%1==0))
         end
     end
@@ -1752,17 +2264,32 @@ local function validate(data,template,parent)
 end
 if type(readfile)=="function" and type(writefile)=="function" and type(isfile)=="function" then
     V.disk=pcall(function()
-        if not isfile(V.path) then return end
-        local raw=readfile(V.path)
+        local path=isfile(V.path) and V.path or "Arion_profiles_v8.json"
+        if not isfile(path) then return end
+        local raw=readfile(path)
         assert(#raw<200000)
         local doc=V.http:JSONDecode(raw)
-        assert(doc.version==1 and type(doc.profiles)=="table" and #doc.profiles<=32)
+        assert((doc.version==1 or doc.version==2) and type(doc.profiles)=="table" and #doc.profiles<=32)
         for k in pairs(doc) do assert(k=="version" or k=="profiles") end
+        local count=0
+        for k in pairs(doc.profiles) do
+            assert(type(k)=="number" and k%1==0 and k>0 and k<=32)
+            count=count+1
+        end
+        for k=1,count do assert(doc.profiles[k]~=nil) end
         local seen={}
-        for k,p in pairs(doc.profiles) do
+        local template=capture()
+        local function migrate(data,base)
+            for k,v in pairs(base) do
+                if data[k]==nil then data[k]=V.deep(v)
+                elseif type(v)=="table" then migrate(data[k],v) end
+            end
+        end
+        for k,p in ipairs(doc.profiles) do
+            local ok=pcall(function()
             assert(type(k)=="number" and k>=1 and k<=#doc.profiles and validName(p.name) and not seen[p.name])
             for field in pairs(p) do assert(field=="name" or field=="data") end
-            seen[p.name]=true
+
             local material=p.data.settings
             if material.gloss~=nil then
                 local finish=material.oil and 2 or material.candy and 3 or 1
@@ -1776,12 +2303,22 @@ if type(readfile)=="function" and type(writefile)=="function" and type(isfile)==
                 p.data.values.strength=nil
                 p.data.values.peoplePower=strength;p.data.values.blocksPower=strength
             end
-            validate(p.data,capture())
+            if doc.version==1 then migrate(p.data,template) end
+            validate(p.data,template)
+            end)
+            if ok then
+                seen[p.name]=true
+                table.insert(V.profiles,p)
+            else
+                V.invalidProfiles=true
+                print("[Arion] Perfil omitido en posición "..k)
+            end
         end
-        V.profiles=doc.profiles
+        if V.invalidProfiles and path==V.path then error("Se protege el archivo dañado") end
     end)
 end
 function V.draw()
+    V.liveLayout()
     local s=V.settings
     info.Text=string.format("%s · %d° · %d%%",S.profile,S.baseFov,S.smooth and math.floor((30-S.smoothStrength)/28*100+.5) or 0)
     storage.Text=V.disk and "Mis perfiles · local" or "Mis perfiles · solo sesión"
@@ -1836,34 +2373,35 @@ local function updateZoomPoint(point)
     local v=(point.X-cineZoomRail.AbsolutePosition.X)/math.max(1,cineZoomRail.AbsoluteSize.X)
     setZoom(v)
 end
-local touchVertical={rise=nil,fall=nil}
+
 local function holdVertical(obj,name)
     add(obj.InputBegan,function(i)
         if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
+            if touchVertical[name] then return end
             S[name]=true
             touchVertical[name]=i
         end
     end)
     add(obj.InputEnded,function(i)
-        if i==touchVertical[name] or i.UserInputType==Input.MouseButton1 then
+        if i==touchVertical[name] then
             S[name]=false;touchVertical[name]=nil
         end
     end)
 end
 holdVertical(up,"rise")
 holdVertical(down,"fall")
-local holdCine={}
+
 local function cinePress(obj,name)
     add(obj.InputBegan,function(i)
         if i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1 then
-            if S.active and S.zoom then
+            if S.active and S.zoom and not holdCine[name] then
                 S.cineHeld[name]=true
                 holdCine[name]=i
             end
         end
     end)
     add(obj.InputEnded,function(i)
-        if i==holdCine[name] or i.UserInputType==Input.MouseButton1 then
+        if i==holdCine[name] then
             S.cineHeld[name]=nil;holdCine[name]=nil
         end
     end)
@@ -1881,6 +2419,7 @@ end
 add(pad.InputBegan,beginStick)
 add(stick.InputBegan,beginStick)
 add(look.InputBegan,function(i)
+    if UIS:GetFocusedTextBox() then return end
     if V.picking and (i.UserInputType==Input.Touch or i.UserInputType==Input.MouseButton1) then
         V.act(function() V.pick(i) end,"Pick")
         return
@@ -1987,9 +2526,11 @@ add(UIS.InputChanged,function(i)
     if pointer.look==i and S.active then
         local delta=point-pointer.lookAt
         pointer.lookAt=point
+        if delta.Magnitude>.5 then V.interrupt() end
         S.yaw=S.yaw-delta.X*S.sensitivity
         S.pitch=math.clamp(S.pitch-delta.Y*S.sensitivity,-1.54,1.54)
     elseif pointer.mouseLook and S.active and i.UserInputType==Input.MouseMovement then
+        if i.Delta.Magnitude>.5 then V.interrupt() end
         S.yaw=S.yaw-i.Delta.X*S.sensitivity
         S.pitch=math.clamp(S.pitch-i.Delta.Y*S.sensitivity,-1.54,1.54)
     end
@@ -2021,7 +2562,7 @@ add(UIS.InputEnded,function(i)
     end
     if pointer.look==i then pointer.look=nil;pointer.lookAt=nil end
     for _,name in ipairs({"rise","fall"}) do
-        if i==touchVertical[name] or (i.UserInputType==Input.MouseButton1 and touchVertical[name]) then
+        if i==touchVertical[name] or (i.UserInputType==Input.MouseButton1 and touchVertical[name] and touchVertical[name].UserInputType==Input.MouseButton1) then
             S[name]=false;touchVertical[name]=nil
         end
     end
@@ -2039,7 +2580,7 @@ add(UIS.InputBegan,function(i,processed)
         return
     end
     if not S.active or UIS:GetFocusedTextBox() then return end
-    if i.UserInputType==Input.MouseButton2 then pointer.mouseLook=true end
+    if not processed and i.UserInputType==Input.MouseButton2 then pointer.mouseLook=true end
     if i.UserInputType==Input.Keyboard and not processed then
         local keyName=i.KeyCode.Name
         if keyName=="W" or keyName=="A" or keyName=="S" or keyName=="D"
@@ -2052,7 +2593,7 @@ add(UIS.WindowFocusReleased,function()
     touchVertical.rise=nil;touchVertical.fall=nil;holdCine={}
 end)
 add(root:GetPropertyChangedSignal("AbsoluteSize"),function()
-    V.finish();pointer.drag=nil;pointer.slider=nil;pointer.zoom=nil;pointer.pageScroll=nil
+    V.finish();resetInputs()
     layout();refreshUI()
 end)
 
@@ -2112,6 +2653,7 @@ tap(aimButton,function() S.aim=S.aim%3+1;refreshUI() end)
 tap(lockButton,function()
     if not S.target then picker.Visible=true;notice("Selecciona un jugador");return end
     if not S.active and not Camera.start() then return end
+    if not S.locked then S.watch=nil;V.cancelMotion() end
     S.locked=not S.locked
     refreshUI()
 end)
@@ -2131,11 +2673,13 @@ add(Players.PlayerRemoving,function(p) refreshRoster(p) end)
 -- X. SALIDA / REEJECUCION IDÉMPOTENTE.
 local function cleanup(fromDestroy)
     if R.closed then return end
-    V.clear();V.inventory(false)
-    Camera.stop()
-    hideGameHUD(false)
-    restoreLighting()
     R.closed=true
+    R.restoreOnRespawn=false
+    Camera.stop()
+    for _,t in pairs(V.animations) do pcall(function() t:Cancel() end) end
+    pcall(V.clear);pcall(V.inventory,false)
+    pcall(hideGameHUD,false)
+    pcall(restoreLighting)
     for _,connection in ipairs(R.connections) do pcall(function() connection:Disconnect() end) end
     R.connections={}
     if registry.__ArionFreecamV7Stop then registry.__ArionFreecamV7Stop=nil end
@@ -2152,4 +2696,4 @@ task.defer(function()
     if not R.closed and gui.Parent then layout();refreshUI() end
 end)
 notice("Interfaz lista; AR abre el panel, CINE muestra control flotante")
-print("[Arion v8.4.0] GUI montada en: "..tostring(gui.Parent))
+print("[Arion v9.0.0-rc1] GUI montada en: "..tostring(gui.Parent))
