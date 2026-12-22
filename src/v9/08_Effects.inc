@@ -1,8 +1,10 @@
 -- Crystal: reflejo limitado. No cambiar Material (afecta al rozamiento),
 -- variantes, texturas, propiedades físicas ni el color de las piezas.
 do
-V.finishes={{name="Vidrio",reflection=.46},{name="Aceite",reflection=.30},
-    {name="Caramelo",reflection=.21}}
+-- Los bloques conservan brillo pero con menor reflejo del ambiente azulado.
+-- Los personajes usan un perfil separado, neutro y muy suave.
+V.finishes={{name="Vidrio",reflection=.26,people=.045},{name="Aceite",reflection=.20,people=.035},
+    {name="Caramelo",reflection=.15,people=.025}}
 V.shadeCounts={people=0,blocks=0}
 V.quality=2
 local work,stream,pending={},{},{}
@@ -39,8 +41,11 @@ function V.applyMaterial(part)
     if data and part.Reflectance~=data.last then return end -- el juego retomó el control
     if data and group~=data.group then V.restoreMaterial(part);data=nil end
     local base=data and data.base or part.Reflectance
-    local factor=group=="people" and 1.3 or 1
-    local value=math.max(base,V.finishes[s[group.."Finish"]].reflection*power*factor)
+    local style=V.finishes[s[group.."Finish"]]
+    -- Un exceso de reflectancia blanquea la piel y tiñe la ropa del cielo.
+    -- Nunca sobreescribimos Material, Color ni texturas; la base original se respeta.
+    local amount=group=="people" and style.people or style.reflection
+    local value=math.max(base,amount*power)
     if value==base then V.restoreMaterial(part);return end
     if part.Reflectance~=value then part.Reflectance=value end
     if not data then
@@ -116,13 +121,23 @@ function V.sync()
     enabled=(s.people and s.peoplePower>0) or (s.blocks and s.blocksPower>0)
     if enabled then
         push(workspace:GetChildren())
-        local subject=(S.locked and S.target) or S.watch or player
-        if subject.Character then push(subject.Character:GetChildren()) end
+        -- Prioridad a TODOS los avatares, no sólo al jugador local/objetivo.
+        for _,other in ipairs(Players:GetPlayers()) do
+            if other.Character then push(other.Character:GetChildren()) end
+        end
         if V.valid(V.vehicle) then V.queueMaterial(V.vehicle) end
     end
     batch()
     V.drawMaterialCounts()
 end
+-- Actualizaciones por respawn y por nuevos jugadores; DescendantAdded cubre accesorios.
+local function watchCharacter(other)
+    add(other.CharacterAdded,function(character)
+        if enabled then push(character:GetChildren()) end
+    end)
+end
+for _,other in ipairs(Players:GetPlayers()) do watchCharacter(other) end
+add(Players.PlayerAdded,watchCharacter)
 add(workspace.DescendantAdded,function(item)
     if not enabled then return end
     if item:IsA("Humanoid") and item.Parent then V.queueMaterial(item.Parent)
