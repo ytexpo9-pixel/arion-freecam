@@ -1,3 +1,23 @@
+9.0.2-rc3 frente a RC2 (rama separada)
+
+Shading general
+- Eliminados selectores Vidrio, Aceite y Caramelo, y conmutadores independientes de Shading Player/Blocks.
+- Un solo interruptor con intensidad compartida; la lógica de bloques conserva el máximo de reflectancia original de RC2.
+- Efecto local para todos los jugadores: prioridad al procesar cada avatar, CharacterAdded, CharacterAppearanceLoaded y piezas tardías.
+- Color, material, texturas y transparencia originales permanecen intactos. Los resultados concretos dependen de la iluminación y del renderizado de materiales PBR.
+- Los perfiles RC2 se importan al formato nuevo sin sobrescribir el archivo antiguo.
+
+Controles
+- FOV flotante y FOV del menú: únicamente se arrastran cuando el gesto inicia en la perilla; no hay salto inicial ni cambios al rozarla.
+- Zoom CINE: adopta arrastre exclusivo desde perilla.
+- Joystick circular y panel CINE: tamaño adaptable y mejor margen en pantalla móvil.
+- No vuelven la barra rápida ni P1–P4 flotantes.
+
+Validación
+- Revisar coincidencia exacta entre 13 módulos y Arion_Freecam.lua.
+- Comparación estática de referencias/controles; pruebas visuales reales en Android/Delta y Roblox siguen pendientes.
+
+--- Historial RC1 ---
 9.0.0-rc1 frente a 8.4.0
 
 Cámara
